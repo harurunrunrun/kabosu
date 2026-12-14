@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import fnmatch
-
+from kabosu.judging.patterns import match_case
 from kabosu.model import Expectation, SubtaskSpec
 from kabosu.model.results import ExpectationResult
 
@@ -13,7 +12,7 @@ def compute_score(subtasks: tuple[SubtaskSpec, ...], verdicts: dict[str, str]) -
     total = 0
     for st in subtasks:
         matched = [v for cid, v in verdicts.items()
-                   if any(fnmatch.fnmatchcase(cid, p) for p in st.cases)]
+                   if any(match_case(cid, p) for p in st.cases)]
         if all(v == "AC" for v in matched):
             total += st.score
     return total
@@ -42,7 +41,7 @@ def evaluate(exp: Expectation, verdicts: dict[str, str],
     if exp.cases:
         selected = {}
         for pattern in exp.cases:
-            hits = [cid for cid in verdicts if fnmatch.fnmatchcase(cid, pattern)]
+            hits = [cid for cid in verdicts if match_case(cid, pattern)]
             if not hits:
                 return ExpectationResult(False, f"challenge case not found: {pattern}", score)
             for cid in hits:

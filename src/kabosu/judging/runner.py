@@ -55,6 +55,8 @@ class ProblemBuild:
     judge: JudgePrograms
     testsets: list[BuiltTestset]
     warnings: list[str] = field(default_factory=list)
+    #: Solutions that failed to build (not the reference): id -> message.
+    solution_errors: dict[str, str] = field(default_factory=dict)
 
 
 def engine_limits(problem: ProblemSpec) -> E.Limits:
@@ -82,9 +84,16 @@ def build_problem(project: ProjectSpec, problem: ProblemSpec, layout: OutputLayo
                           manager=prog(j.manager, "manager"),
                           transformer=prog(j.transformer, "transformer"))
     sols: dict[str, BuiltProgram] = {}
+    errors: dict[str, str] = {}
     for s in problem.solutions:
         if only_solution is None or s.id == only_solution or s.id == problem.reference_solution:
-            built = prog(s.program, "solution")
+            try:
+                built = prog(s.program, "solution")
+            except KabosuError as exc:
+                if s.id == problem.reference_solution:
+                    raise
+                errors[s.id] = str(exc)
+                continue
             assert built is not None
             sols[s.id] = built
     reference = sols.get(problem.reference_solution) if problem.reference_solution else None
@@ -93,7 +102,7 @@ def build_problem(project: ProjectSpec, problem: ProblemSpec, layout: OutputLayo
     warnings = [w for t in testsets for w in t.warnings]
     if not problem.testsets:
         warnings.append(f"{problem.id}: no testset")
-    return ProblemBuild(problem, sols, judge, testsets, warnings)
+    return ProblemBuild(problem, sols, judge, testsets, warnings, errors)
 
 
 def judge_config(problem: ProblemSpec, judge: JudgePrograms) -> E.JudgeConfig:
@@ -132,6 +141,8 @@ def run_case(problem: ProblemSpec, judge: JudgePrograms, solution: BuiltProgram,
     if j.mode == "interactive":
         assert judge.interactor is not None and j.interactor is not None
         proto = j.interactor.protocol or "testlib-interactor"
+        if proto == "kupc-reactive":
+            return _run_kupc_reactive(problem, judge, solution, case, work, argv)
         iargv = E.interactor_argv(proto, list(judge.interactor.run_argv), str(case.input),
                                   str(case.answer), str(work))
         run_dir = work / "cwd"
@@ -167,6 +178,31 @@ def run_case(problem: ProblemSpec, judge: JudgePrograms, solution: BuiltProgram,
                            transformer_argv=list(judge.transformer.run_argv),
                            judge=judge_config(problem, judge), case_id=case.id)
     raise KabosuError(f"unknown execution mode {j.mode!r}", problem=problem.id)
+
+
+def _run_kupc_reactive(problem: ProblemSpec, judge: JudgePrograms, solution: BuiltProgram,
+                       case: BuiltCase, work: Path, argv: list[str]) -> E.Outcome:
+    """Rime Plus ``kupc_reactive_runner``: the reactive program gets the
+    solution command as one quoted argument, reads the test input on stdin
+    and writes the output that is judged afterwards. Like Rime, the time
+    limit is a wall-clock limit on the reactive program."""
+    assert judge.interactor is not None
+    run_dir = work / "cwd"
+    run_dir.mkdir()
+    out = work / "output"
+    lim = problem.limits
+    limits = E.Limits(wall_s=lim.time_seconds,
+                      memory_bytes=lim.memory_mib * 1024 * 1024 if lim.memory_mib else None)
+    cmd = "'" + " ".join(argv) + "'"
+    v, res = E.run_batch(list(judge.interactor.run_argv) + [cmd], cwd=str(run_dir),
+                         input_path=str(case.input), output_path=str(out),
+                         stderr_path=str(work / "reactive.stderr"), limits=limits)
+    if v != E.AC:
+        return E.Outcome(verdict=v, processes={"reactive": res})
+    o = E.judge_output(judge_config(problem, judge), input_path=str(case.input),
+                       output_path=str(out), answer_path=str(case.answer), work_dir=str(work))
+    o.processes["reactive"] = res
+    return o
 
 
 def _case_result(case: BuiltCase, o: E.Outcome) -> CaseResult:
@@ -256,6 +292,11 @@ def run_tests(project: ProjectSpec, layout: OutputLayout, toolchain: Toolchain, 
             fps.append(ts.fingerprint)
             for s in problem.solutions:
                 if solution_id is not None and s.id != solution_id:
+                    continue
+                if s.id in pb.solution_errors:
+                    report.results.append(SolutionResult(
+                        problem.id, ts.testset_id, s.id,
+                        ExpectationResult(False, "build failed"), [], pb.solution_errors[s.id]))
                     continue
                 try:
                     report.results.append(run_solution_tests(project, pb, ts, s, layout, opts))

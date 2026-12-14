@@ -1,0 +1,5 @@
+cxx_generator(src='gen.cpp')
+cxx_validator(src='validator.cpp', dependency=['testlib.h'])
+cxx_judge(src='checker.cpp', dependency=['testlib.h'], variant=testlib_judge_runner)
+subtask_testset(name='small', score=30, input_patterns=['0*', '1*'])
+subtask_testset(name='large', score=70, input_patterns=['*'])

@@ -1,0 +1,1 @@
+c_solution(src='main.c', challenge_cases=['10-big.in', '11-big.in'])

@@ -1,0 +1,3 @@
+# Fixture: Rime Plus semantics (kabosu differential test)
+use_plugin('rime_plus')
+project(library_dir='common', required_rime_plus_version='1.0.0')

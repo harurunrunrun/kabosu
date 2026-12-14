@@ -1,0 +1,2 @@
+cxx_solution(src='main.cpp', challenge_cases=[])
+expected_score(30)
