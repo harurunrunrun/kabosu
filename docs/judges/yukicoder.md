@@ -1,8 +1,7 @@
 # yukicoder
 
-Sources: OpenAPI `https://yukicoder.me/api/swagger.yaml` (v2.0.0, sha256
-recorded in the research record) and the judge code help page. Tested
-against a fake API server; not verified against yukicoder.
+Reference: OpenAPI `https://yukicoder.me/api/swagger.yaml` (v2.0.0) and the
+judge code help page.
 
 kabosu updates existing problems only. The public API has no endpoint for
 creating problems, and making a problem public is a separate act.

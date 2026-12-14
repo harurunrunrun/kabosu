@@ -10,20 +10,20 @@ flags = ["-O2", "-Wall", "-Wextra"]
 
 [[problems]]
 id = "aplusb"
-path = "problems/aplusb"
+path = "aplusb"
 label = "A"
 [[problems]]
 id = "checker"
-path = "problems/checker"
+path = "checker"
 [[problems]]
 id = "interactive"
-path = "problems/interactive"
+path = "interactive"
 [[problems]]
 id = "multi-pass"
-path = "problems/multi-pass"
+path = "multi-pass"
 [[problems]]
 id = "multi-process"
-path = "problems/multi-process"
+path = "multi-process"
 [[problems]]
 id = "run-twice"
-path = "problems/run-twice"
+path = "run-twice"

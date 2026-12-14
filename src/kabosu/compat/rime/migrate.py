@@ -1,15 +1,16 @@
-"""``kabosu import rime``: explicit migration of a Rime project to native configs.
+"""``kabosu import rime``: add native configuration to a Rime project.
 
-The source project is never modified. The output is a copy of the sources
-with native ``kabosu.toml``/``kabosu.json`` files instead of the Rime
-configuration files; ``kabosu-migration.json`` records the original files
-and everything that was adapted or could not be expressed.
+Native ``kabosu.toml``/``kabosu.json`` files are written next to the Rime
+``PROJECT``/``PROBLEM``/``SOLUTION``/``TESTSET`` files of the given
+directory. No Rime file is changed or removed, so both formats coexist;
+``default_config_mode = "native"`` makes kabosu use the native files unless
+``--config-mode rime`` is given. The conversion report goes to
+``kabosu-out/reports/import-rime.json``.
 """
 
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -21,7 +22,6 @@ from kabosu.infrastructure.fs import atomic_write_json
 from kabosu.judging.patterns import RIME_PREFIX
 from kabosu.model import ProblemSpec, ProgramSpec
 
-RIME_FILES = ("PROJECT", "PROBLEM", "SOLUTION", "TESTSET")
 CPLUSPLUS = {"201103": "gnu++11", "201402": "gnu++14", "201703": "gnu++17",
              "202002": "gnu++20", "202302": "gnu++23"}
 STDC = {"199901": "gnu99", "201112": "gnu11", "201710": "gnu17", "202311": "gnu23"}
@@ -43,21 +43,18 @@ def _compiler_default_standard(lang: str) -> str | None:
     return None
 
 
-def migrate_rime_project(src: Path, out: Path, fmt: str = "toml") -> dict[str, Any]:
-    src = src.resolve()
-    out = out.resolve()
-    if out.exists():
-        raise KabosuError(f"{out} already exists", file=out)
+def migrate_rime_project(root: Path, fmt: str = "toml") -> dict[str, Any]:
+    src = root.resolve()
+    out = src
+    existing = [p for n in ("kabosu.toml", "kabosu.json") for p in src.rglob(n)
+                if "kabosu-out" not in p.parts]
+    if existing:
+        raise KabosuError(f"{existing[0]} already exists; the project has native "
+                          "configuration", file=existing[0])
     project, imp = import_rime(src)
-    report: dict[str, Any] = {"source": str(src), "output": str(out),
-                              "rime_baseline": RIME_BASELINE, "adapted": [], "unsupported":
-                              list(imp.unsupported), "warnings": list(imp.warnings),
-                              "original_files": []}
-    shutil.copytree(src, out, ignore=shutil.ignore_patterns("rime-out", "kabosu-out"))
-    for name in RIME_FILES:
-        for f in sorted(out.rglob(name)):
-            report["original_files"].append(str(f.relative_to(out)))
-            f.unlink()
+    report: dict[str, Any] = {"project": str(src), "rime_baseline": RIME_BASELINE,
+                              "adapted": [], "unsupported": list(imp.unsupported),
+                              "warnings": list(imp.warnings)}
     defaults = {lang: _compiler_default_standard(lang) for lang in ("c", "cxx")}
     ext = fmt
 
@@ -91,7 +88,7 @@ def migrate_rime_project(src: Path, out: Path, fmt: str = "toml") -> dict[str, A
                          **({"label": p.label} if p.label else {})})
         _write_problem(p, src, out, ext, program, report)
     data: dict[str, Any] = {"schema_version": 1, "kind": "project", "id": project.id,
-                            "problems": problems}
+                            "default_config_mode": "native", "problems": problems}
     if project.judges:
         judges = {}
         for name, conf in project.judges.items():
@@ -110,14 +107,17 @@ def migrate_rime_project(src: Path, out: Path, fmt: str = "toml") -> dict[str, A
             data["reports"]["wikify"]["auth_realm"] = w.auth_realm
         report["adapted"].append("wikify credentials: set KABOSU_WIKI_CREDENTIALS=USER:PASSWORD")
     write_new(out / f"kabosu.{ext}", data)
-    atomic_write_json(out / "kabosu-migration.json", report)
-    # Prove the result loads before declaring success.
+    from kabosu.build.output import OutputLayout
     from kabosu.config.loader import load_native_project
 
-    load_native_project(out)
-    return {"output": str(out), "problems": len(problems),
+    layout = OutputLayout(out / "kabosu-out")
+    layout.ensure()
+    report_path = layout.area("reports", "import-rime.json")
+    atomic_write_json(report_path, report)
+    load_native_project(out)  # the result must load before this counts as done
+    return {"project": str(out), "problems": len(problems),
             "adapted": len(report["adapted"]), "unsupported": len(report["unsupported"]),
-            "report": str(out / "kabosu-migration.json")}
+            "report": str(report_path)}
 
 
 def _map(path: Path, src: Path, out: Path) -> Path:

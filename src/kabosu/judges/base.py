@@ -44,7 +44,7 @@ class JudgeCapabilities:
     rejudge: bool = False
     publish: bool = False
     resume: bool = False
-    verified_versions: tuple[str, ...] = ()
+    target_versions: tuple[str, ...] = ()
     notes: tuple[str, ...] = ()
 
     def to_json(self) -> dict[str, Any]:

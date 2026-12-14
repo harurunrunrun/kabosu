@@ -1,7 +1,7 @@
 # Statements, editorials and booklets
 
 kabosu calls [statements-manager](https://github.com/tsutaj/statements-manager)
-(`ss-manager`; tested with 2.0.3). Its `problem.toml` is the source of truth
+(`ss-manager`). Its `problem.toml` is the source of truth
 for constraints; kabosu does not duplicate them.
 
 ```toml
@@ -63,8 +63,6 @@ an error instead of compiling against the stale copy. The original
 
 - **PDF output**: statements-manager produces PDFs through pdfkit, which
   needs `wkhtmltopdf`. Without it, PDF builds stop with an explicit error.
-  (wkhtmltopdf was not installed in the development environment, so PDF
-  rendering is untested.)
 - **Problem order**: statements-manager orders a problem set by sorted
   problem ID. kabosu instead joins the per-problem PDFs in contest order
   with `pdfunite`.

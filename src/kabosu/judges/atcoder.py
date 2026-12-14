@@ -42,8 +42,7 @@ class AtCoderAdapter:
             problem_kinds=("batch", "checker", "interactive"),
             formats=("atcoder-rime pack",), upload=True, update_problem=True, tests_sync=True,
             programs=("checker", "interactor"), documents=(),
-            verified_versions=("atcoder-rime pack profile (Rime 46b39bc); uploader contract "
-                               "is the configured external backend",),
+            target_versions=("atcoder-rime pack (Rime 46b39bc)",),
             notes=("statements, editorials, limits and communication need the official "
                    "AtCoder backend and are not uploaded by the Rime-compatible profile",))
 

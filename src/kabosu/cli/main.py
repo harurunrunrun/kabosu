@@ -198,7 +198,7 @@ def cmd_toolchain_update(args: argparse.Namespace) -> int:
 def cmd_import_rime(args: argparse.Namespace) -> int:
     from kabosu.compat.rime.migrate import migrate_rime_project
 
-    report = migrate_rime_project(Path(args.path), Path(args.output), fmt=args.format)
+    report = migrate_rime_project(Path(args.path), fmt=args.format)
     _emit(args, report, "\n".join(f"{k}: {v}" for k, v in report.items()))
     return EXIT_OK
 
@@ -210,8 +210,7 @@ def cmd_export(args: argparse.Namespace) -> int:
     if args.judge == "rime":
         from kabosu.compat.rime.exporter import export_rime
 
-        out = Path(args.output) if args.output else layout.area("exports", "rime")
-        rep = export_rime(t.project, out, layout, tc, mode=args.mode, problem_ids=t.problem_ids,
+        rep = export_rime(t.project, layout, tc, mode=args.mode, problem_ids=t.problem_ids,
                           strict=not args.no_strict)
         _emit(args, rep.to_json(), rep.render())
         return EXIT_OK if rep.ok else EXIT_FAILED
@@ -383,9 +382,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("import", help="import other formats")
     isub = p.add_subparsers(dest="import_command", required=True)
-    c = isub.add_parser("rime", help="migrate a Rime project to native configuration")
+    c = isub.add_parser("rime", help="add native configuration to a Rime project directory")
     c.add_argument("path")
-    c.add_argument("--output", required=True)
     c.add_argument("--format", choices=("toml", "json"), default="toml")
     c.add_argument("--json", action="store_true")
     c.set_defaults(func=cmd_import_rime)
@@ -393,8 +391,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("export", help="export for a judge or for Rime")
     p.add_argument("judge")
     _common(p)
-    p.add_argument("--output")
-    p.add_argument("--mode", choices=("snapshot", "regenerable"), default="snapshot")
+    p.add_argument("--mode", choices=("snapshot", "regenerable"), default="snapshot",
+                   help="rime only")
     p.add_argument("--no-strict", action="store_true")
     p.set_defaults(func=cmd_export)
 

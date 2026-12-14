@@ -31,4 +31,4 @@ both for the existence check and for execution, which fixes Rime issue
 
 Not covered by the pack: statements, editorials, limits and communication
 problems. The reactive ABI also needs confirming against the official
-backend. The pack and upload are tested only with a stand-in uploader.
+backend.

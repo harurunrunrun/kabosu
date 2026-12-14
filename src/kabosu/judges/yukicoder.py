@@ -99,7 +99,7 @@ class YukicoderAdapter:
             programs=("checker", "interactor", "manager", "validator"),
             documents=("statement", "editorial"),
             readback=True, remote_judge=False, rejudge=False, publish=False, resume=True,
-            verified_versions=("OpenAPI v2.0.0 (mock contract tests; not remote-verified)",),
+            target_versions=("yukicoder OpenAPI v2.0.0",),
             notes=("problem creation and publishing are not in the public API",
                    "judgeType for communication problems is not in the OpenAPI enum; the "
                    "remote value is kept",

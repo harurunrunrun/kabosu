@@ -58,9 +58,10 @@ def test_migrated_project_keeps_verdicts(tmp_path: Path, name: str) -> None:
     root = copy_fixture(name, tmp_path)
     before = snapshot(root)
     expected = rime_summary(root)
-    out = tmp_path / "native"
-    migrate_rime_project(root, out)
-    assert snapshot(root) == before or all(k.startswith(("kabosu-out", "rime-out"))
-                                           for k in set(snapshot(root)) ^ set(before))
-    assert not list(out.rglob("PROJECT")) and (out / "kabosu.toml").is_file()
-    assert kabosu_summary(out) == expected
+    migrate_rime_project(root)
+    after = snapshot(root)
+    added = set(after) - set(before)
+    assert added and all(Path(k).name == "kabosu.toml" for k in added)
+    assert all(after[k] == v for k, v in before.items())   # Rime files untouched
+    assert kabosu_summary(root) == expected                 # native config by default
+    assert rime_summary(root) == expected                   # Rime still runs it

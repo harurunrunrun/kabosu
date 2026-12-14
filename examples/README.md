@@ -6,7 +6,7 @@
   ```
   cd examples/contest
   kabosu test -j 4
-  kabosu export rime --output /tmp/contest-rime && (cd /tmp/contest-rime && rime test)
+  kabosu export rime        # add Rime files; then `rime test` works here too
   ```
 
 - Rime projects used for compatibility tests are in `tests/fixtures/rime/`.

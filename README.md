@@ -1,97 +1,252 @@
-# kabosu
+kabosu
+======
 
-kabosu is a Python 3 toolkit for preparing competitive programming problems.
-It generates, validates and tests data; builds statements and editorials
-with [statements-manager](https://github.com/tsutaj/statements-manager);
-packages problems for judges; uploads them; and reports status to PukiWiki.
-It reads and runs existing [Rime](https://github.com/icpc-jag/rime)
-projects unchanged, and exports kabosu projects back to standalone Rime
-projects.
+> **Alpha:** kabosu is still in its testing stage. Commands, configuration
+> keys and file layouts may change in future releases.
 
-- JSON and TOML configuration with one schema (`schemas/`)
-- batch, special judge (checker), interactive, and communication problems:
-  DOMjudge multi-pass, yukicoder multi-process, Polygon-style run-twice
-- one execution engine for local runs and for Rime exports
-- reproducible generators with `include/kabosu_random.hpp` (`kabosu-rng-v1`)
-- adapters for DOMjudge, yukicoder, AtCoder, Polygon (Codeforces) and ICPC
-  packages, plus third-party adapters through entry points
+kabosu is a toolkit for preparing competitive programming problems. It
+generates, validates and tests data; builds statements and editorials with
+[statements-manager](https://github.com/tsutaj/statements-manager);
+packages and uploads problems to DOMjudge, yukicoder, AtCoder and Polygon;
+and reports status to PukiWiki. It runs existing
+[Rime](https://github.com/icpc-jag/rime) projects as they are, and exports
+kabosu projects back to Rime.
 
-## Install
+Features
+--------
+
+* JSON and TOML configuration with JSON Schemas
+* batch, special judge, interactive and communication problems
+  (DOMjudge multi-pass, yukicoder multi-process, Polygon-style run-twice)
+* time, memory and output limits; reproducible, cached builds
+* `kabosu_random.hpp`: reproducible random numbers for generators
+* judge packages and uploads for DOMjudge, ICPC packages, yukicoder,
+  AtCoder and Polygon (Codeforces); more judges can be added as plugins
+* Rime import, migration and export (the export runs without kabosu)
+* PukiWiki status reports (Rime's wikify)
+
+Requirements: Python 3.12 or newer, GCC. Optional tools: `ss-manager`
+(statements), `wkhtmltopdf` (PDF), `pdfunite` (booklets), `rime`, and
+`php` (AtCoder uploader).
+
+
+Cheat sheet
+-----------
+
+#### Install kabosu
 
 ```
-pip install .            # Python 3.12 or newer
-kabosu doctor            # checks compilers, ss-manager, rime, ...
+$ pip install .
 ```
 
-Runtime dependency: `tomlkit`. Optional external tools: `g++`/`gcc`,
-`ss-manager` (statements), `wkhtmltopdf` (PDF through statements-manager),
-`pdfunite` (booklets), `rime` (to run Rime exports), `php` (AtCoder
-uploader).
-
-## Quick start
+#### Check the environment and configuration
 
 ```
-kabosu init contest                  # TOML project with an A+B example
-cd contest
-kabosu add . problem guess --kind interactive
-kabosu toolchain update              # pin the installed compilers
-kabosu test -j 4                     # build data, run every solution
-kabosu export domjudge               # kabosu-out/packages/domjudge/*.zip
-kabosu export rime --output ../contest-rime
+$ kabosu doctor
 ```
 
-Everything kabosu generates goes to `kabosu-out/` (see
-[docs/getting-started.md](docs/getting-started.md)).
+#### Initialize a project
 
-## Status
+```
+$ kabosu init <project_dir>                  # TOML
+$ kabosu init <project_dir> --format json    # JSON
+$ kabosu init <project_dir> --format rime    # Rime (rime_plus) project
+```
 
-Status values:
+#### Add a problem
 
-- **implemented**: code exists.
-- **contract-tested**: tested against a fixture, an in-process fake server
-  built from the pinned upstream sources, or the pinned tool itself.
-- **remote-verified**: tested against a real service. Nothing in this
-  version is remote-verified.
+```
+$ kabosu add . problem <problem_name> --kind batch|checker|interactive|multi-pass|multi-process|run-twice
+```
 
-| Area | Status |
-| --- | --- |
-| JSON/TOML config, schema, init/add, doctor, clean, toolchain lock | implemented, tested |
-| Batch, checker, interactive, multi-pass, multi-process and run-twice local execution | implemented, tested (Linux) |
-| Running unmodified Rime projects (baseline `46b39bc`) | contract-tested against the pinned Rime: same verdicts on 3 fixtures |
-| Rime export: snapshot and regenerable, all six problem kinds | contract-tested: runs on the pinned Rime without kabosu installed, verdicts and data hashes compared |
-| `kabosu_random.hpp` | tested with GCC 15.2 and Clang 21.1 on Linux x86_64 |
-| statements-manager statements, editorials, constraint headers | tested with ss-manager 2.0.3 (HTML). PDF needs wkhtmltopdf, which was not available during testing |
-| Problem set and editorial set booklets | implemented (contest-order assembly is tested; rendering PDFs needs wkhtmltopdf) |
-| DOMjudge 9.0.2 package, upload, `problemset.pdf` | contract-tested (package programs run through the judgehost ABI; upload against a fake server). Not remote-verified |
-| yukicoder sync of existing problems | contract-tested against a fake OpenAPI server. Not remote-verified |
-| Polygon sync, commit and verified package build | contract-tested against a fake API server. Not remote-verified |
-| AtCoder `atcoder-rime` pack and external uploader | contract-tested with a stand-in uploader. The official backend has not been connected |
-| ICPC legacy package export | implemented, shares the DOMjudge package tests |
-| wikify (PukiWiki) | contract-tested against a fake PukiWiki (UTF-8 and EUC-JP) |
-| Third-party judge adapters | tested with a separately registered distribution |
+#### Add a solution
 
-Known gaps are listed in [docs/status.md](docs/status.md).
+```
+$ kabosu add <problem_dir> solution <solution_name> [--rejected] [--language cxx|c|python]
+```
 
-## Documentation
+#### Add a testset
 
-- [Getting started](docs/getting-started.md)
-- [Configuration](docs/configuration.md)
-- [Toolchains](docs/toolchains.md)
-- [Judging and communication](docs/judging.md)
-- [Rime compatibility](docs/rime-compatibility.md)
-- Judges: [DOMjudge](docs/judges/domjudge.md), [yukicoder](docs/judges/yukicoder.md),
+```
+$ kabosu add <problem_dir> testset <testset_name>
+```
+
+#### Pin the compilers
+
+```
+$ kabosu toolchain update
+```
+
+#### Build a target (project/problem/solution/testset)
+
+```
+$ kabosu build <target_path>
+```
+
+#### Test a target (project/problem/solution/testset)
+
+```
+$ kabosu test <target_path> -j <#workers> [--cache-tests] [--json]
+```
+
+#### Remove generated files
+
+```
+$ kabosu clean <target_path> [--all]
+```
+
+#### Validate or convert configuration
+
+```
+$ kabosu config validate
+$ kabosu config convert --to json|toml
+```
+
+#### Build statements, editorials and booklets
+
+```
+$ kabosu statements build
+$ kabosu editorials build
+$ kabosu problemset build --language ja
+$ kabosu editorialset build --language ja
+```
+
+#### Export a target for a judge (project/problem)
+
+```
+$ kabosu export domjudge|icpc-package|yukicoder|atcoder|polygon <target_path>
+```
+
+#### Upload a target to a judge (project/problem)
+
+```
+$ kabosu upload <judge> <target_path> --dry-run
+$ kabosu upload <judge> <target_path> --non-interactive
+$ kabosu upload domjudge --non-interactive --problemset    # with problemset.pdf
+```
+
+#### List judges
+
+```
+$ kabosu judges list
+```
+
+#### Use a Rime project
+
+```
+$ kabosu test <rime_project>                    # run it as it is
+$ kabosu import rime <rime_project>             # add kabosu.toml files next to the Rime files
+$ kabosu export rime <project> [--mode snapshot|regenerable]   # add Rime files next to kabosu.toml
+$ kabosu test <project> --config-mode rime      # pick a format when both exist
+```
+
+#### Report test status to PukiWiki
+
+```
+$ kabosu wikify build
+$ kabosu wikify publish
+$ kabosu wikify run
+```
+
+#### Edit a configuration file (project/problem/solution/testset)
+
+```
+$ vi/emacs/nano <target_path>/kabosu.toml
+```
+
+
+Configuration at a glance
+-------------------------
+
+```toml
+# aplusb/kabosu.toml
+schema_version = 1
+kind = "problem"
+id = "aplusb"
+title = "A + B"
+solutions = ["reference", "wrong"]
+testsets = ["tests"]
+
+[limits]
+time_seconds = 2.0
+memory_mib = 256
+
+[judge]
+kind = "batch"
+comparison = "tokens"
+```
+
+```toml
+# aplusb/wrong/kabosu.toml
+schema_version = 1
+kind = "solution"
+id = "wrong"
+source = "main.cpp"
+[expect]
+result = "rejected"
+verdicts = ["WA"]
+```
+
+```toml
+# aplusb/tests/kabosu.toml
+schema_version = 1
+kind = "testset"
+id = "tests"
+static_inputs = ["*.in"]
+samples = ["00-sample*"]
+
+[[generators]]
+id = "random"
+source = "generator.cpp"
+
+[[validators]]
+id = "validator"
+source = "validator.cpp"
+
+[[cases]]
+id = "random-01"
+generator = "random"
+args = ["{seed}", "1000000000"]
+```
+
+Generated files go to `kabosu-out/`.
+
+
+Documentation
+-------------
+
+* [Getting started](docs/getting-started.md)
+* [Configuration](docs/configuration.md)
+* [Toolchains](docs/toolchains.md)
+* [Judging and communication](docs/judging.md)
+* [Rime compatibility](docs/rime-compatibility.md)
+* Judges: [DOMjudge](docs/judges/domjudge.md), [yukicoder](docs/judges/yukicoder.md),
   [AtCoder](docs/judges/atcoder.md), [Polygon](docs/judges/polygon.md),
   [ICPC package](docs/judges/icpc-package.md)
-- [Documents](docs/documents.md)
-- [wikify](docs/wikify.md)
-- [Random numbers](docs/random.md)
-- Development: [architecture](docs/development/architecture.md),
-  [adding a judge](docs/development/adding-a-judge.md),
-  [testing](docs/development/testing.md), [decisions](docs/decisions/)
-- [Status and known gaps](docs/status.md), [changelog](CHANGELOG.md),
-  [upstream research record](docs/research/upstream-baseline.md)
+* [Statements and editorials](docs/documents.md)
+* [wikify](docs/wikify.md)
+* [Random numbers](docs/random.md)
+* [Changelog](CHANGELOG.md)
 
-## License
 
-MIT. `include/testlib.h` is MIT (Mike Mirzayanov); see
-`include/testlib.LICENSE`.
+For developers
+--------------
+
+#### Run the tests
+
+```
+$ pip install -e ".[dev]"
+$ pytest -q
+$ ruff check src tests && mypy
+```
+
+* [Architecture](docs/development/architecture.md)
+* [Adding a judge](docs/development/adding-a-judge.md)
+* [Testing](docs/development/testing.md)
+* [Design decisions](docs/decisions/)
+
+
+License
+-------
+
+MIT. `include/testlib.h` is MIT (Mike Mirzayanov); see `include/testlib.LICENSE`.

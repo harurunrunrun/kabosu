@@ -48,7 +48,7 @@ int main(int argc, char** argv) {
 def project_with_docs(tmp_path: Path):
     root = tmp_path / "contest"
     assert main(["init", str(root), "--id", "contest"]) == 0
-    p = root / "problems" / "aplusb"
+    p = root / "aplusb"
     (p / "problem.toml").write_text(PROBLEM_TOML)
     (p / "statements").mkdir()
     (p / "statements" / "ja.md").write_text(

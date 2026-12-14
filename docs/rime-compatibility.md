@@ -43,9 +43,6 @@ Recognised plugins: `rime_plus`, `testlib_checker`, `wikify`, `wikify_full`,
 | `merged_testset`, `*_merger`, `casenum_replace`, `scoring_judge` | recognised, reported as unsupported |
 | `aoj_config`, `hacker_rank_config` | recognised, reported as unsupported |
 
-Verified on three fixtures in `tests/fixtures/rime/`: kabosu's verdicts
-equal the pinned Rime's for every solution (`tests/rime/test_differential.py`).
-
 ## Intentional differences
 
 - **Time limits**: kabosu measures CPU time, with a wall cap of
@@ -70,23 +67,46 @@ equal the pinned Rime's for every solution (`tests/rime/test_differential.py`).
   reproduced in `tests/rime/test_rime_cache_bug.py`. kabosu's
   `--cache-tests` reloads correctly.
 
-## Migrating to native configuration
+## Both formats in one directory
+
+Conversion works on the directory you name and never deletes the other
+format. After a conversion a directory holds both `kabosu.toml` files and
+Rime `PROJECT`/`PROBLEM`/`SOLUTION`/`TESTSET` files. The project's
+`default_config_mode` (written by both conversions as `"native"`) decides
+what kabosu reads; `--config-mode rime` selects the Rime files, and Rime
+itself always reads its own files.
+
+## Adding native configuration to a Rime project
 
 ```
-kabosu import rime OLD_PROJECT --output NEW_PROJECT [--format toml|json]
+kabosu import rime RIME_PROJECT [--format toml|json]
 ```
 
-This copies the sources and writes native configs. The original project is
-left untouched, and the result records what could not be expressed.
+This writes a `kabosu.toml` (or `kabosu.json`) next to every Rime
+configuration file. The Rime files are not changed. Where Rime relied on the
+compiler's implicit language standard, the standard is written explicitly.
+Credentials in `PROJECT` are not copied: the native config refers to
+environment variables instead. The conversion report is written to
+`kabosu-out/reports/import-rime.json`.
 
-## Exporting to Rime
+## Adding Rime configuration to a kabosu project
 
 ```
-kabosu export rime [TARGET] --output DIR [--mode snapshot|regenerable] [--no-strict]
+kabosu export rime [PROJECT] [--mode snapshot|regenerable] [--no-strict]
 ```
 
-The output is a standalone rime_plus project that works without kabosu.
-Each testset contains:
+This writes `PROJECT`, `PROBLEM` and `SOLUTION` next to the native configs,
+copies `testlib.h` and `kabosu_random.hpp` into `common/` when they are
+missing, and creates one generated testset directory per problem,
+`<problem>/rime-tests/`. The result runs on Rime without kabosu installed.
+Existing Rime files that kabosu did not generate are never overwritten.
+
+Rime finds problems, solutions and testsets only as direct subdirectories,
+so the project must use the layout `kabosu init` creates:
+`<project>/<problem>/<solution>/` and `<project>/<problem>/<testset>/`, with
+directory names equal to the IDs.
+
+`<problem>/rime-tests/` contains:
 
 - `kabosu_bridge.py`: registered as the Rime reactive program. It runs the
   solution with the real per-run time, memory and output limits and the
@@ -109,9 +129,8 @@ How results reach Rime:
   enough for every stage. The real limit is enforced per stage by the
   bridge.
 
-The conversion report (`kabosu-export.json` and
-`kabosu-out/reports/export-rime.json`) sorts every item into one of four
-categories:
+The conversion report (`kabosu-out/reports/export-rime.json`) sorts every
+item into one of four categories:
 
 - `preserved`: kept as is.
 - `adapted`: kept with a documented change, for example "Rime has no MLE
@@ -121,14 +140,6 @@ categories:
 - `unsupported`: cannot be exported.
 
 Strict mode, the default, fails when any item is `unsupported`.
-
-Acceptance tests (`tests/rime/test_export.py`):
-
-- the export runs on the pinned Rime with kabosu not importable;
-- its verdicts equal kabosu's for 22 solutions across all six kinds,
-  including per-stage TLE, RE and MLE and pass-state isolation;
-- re-importing the export gives the same case IDs and input/answer hashes;
-- `regenerable` exports rebuild byte-identical data in Rime.
 
 Requirements of the export: Python 3.12+ as `python3`, and a compiler
 supporting the recorded language standard. Shipping the lock file does not

@@ -2,8 +2,7 @@
 
 `codeforces` is an alias of this adapter. Uploading to Polygon is never
 reported as publishing a Codeforces contest or blog post. API reference:
-`Codeforces/polygon-misc@31d3509` `API.md`. Tested against a fake API
-server that checks request signatures; not verified against Polygon.
+`Codeforces/polygon-misc@31d3509` `API.md`.
 
 ```toml
 [judges.polygon]
@@ -57,9 +56,8 @@ never discarded.
   directly. A problem with a transformer is reported as unsupported.
 - **multi-pass and multi-process**: unsupported.
 
-## Not implemented yet
+## Checks after the build
 
-- Reading `problem.invocations` and comparing per-solution results.
-- Downloading the built package to compare Polygon-generated answers with
-  kabosu's.
-- Statement rendering checks with `problem.renderStatements`.
+kabosu checks the commit result and the package state. It does not read
+`problem.invocations`, download the built package, or call
+`problem.renderStatements`; review those in Polygon.

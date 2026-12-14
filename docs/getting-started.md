@@ -8,16 +8,17 @@ kabosu init contest --format json  # JSON
 kabosu init contest --format rime  # a Rime (rime_plus) project skeleton
 ```
 
-A native project contains:
+A native project contains (the layout is the one Rime uses, so both
+formats can live in the same directory):
 
 ```
 contest/
   kabosu.toml              project: id, master seed, problem order, defaults
   common/                  shared headers (on the include path of every program)
-  problems/aplusb/
+  aplusb/
     kabosu.toml            problem: limits, judge, solutions, testsets
-    solutions/reference/   kabosu.toml + main.cpp (expected: accepted)
-    solutions/wrong/       kabosu.toml + main.cpp (expected: rejected with WA)
+    reference/             kabosu.toml + main.cpp (expected: accepted)
+    wrong/                 kabosu.toml + main.cpp (expected: rejected with WA)
     tests/                 kabosu.toml, static cases, generator, validator
 ```
 
@@ -25,8 +26,8 @@ contest/
 
 ```
 kabosu add . problem split --kind checker --label B
-kabosu add problems/split solution greedy --rejected
-kabosu add problems/split testset extra
+kabosu add split solution greedy --rejected
+kabosu add split testset extra
 ```
 
 `--kind` is one of `batch`, `checker`, `interactive`, `multi-pass`,
@@ -48,7 +49,7 @@ targets. Later builds fail if the installed tools differ; pass
 ```
 kabosu build              # compile programs, generate, validate, make answers
 kabosu test -j 4          # run every solution and check its expectation
-kabosu test problems/split/solutions/greedy   # one solution
+kabosu test split/greedy   # one solution
 ```
 
 The exit status is 0 when every expectation holds, 1 when a check fails and
@@ -61,7 +62,7 @@ are written to `kabosu-out/reports/test-results.json`; `--json` prints them.
 kabosu export domjudge
 kabosu upload domjudge --dry-run
 kabosu upload domjudge --non-interactive --problemset
-kabosu export rime --output ../contest-rime --mode regenerable
+kabosu export rime                 # adds Rime files next to kabosu.toml
 ```
 
 Uploads first run the local tests and exports again, and refuse to continue
@@ -78,7 +79,6 @@ target.
 | `kabosu-out/statements/<lang>/`, `editorials/<lang>/` | rendered documents |
 | `kabosu-out/problemset/<lang>/problemset.pdf` | problem set booklet |
 | `kabosu-out/packages/<target>/` | judge packages |
-| `kabosu-out/exports/rime/` | default Rime export location |
 | `kabosu-out/reports/` | test results, export reports, wikify output |
 | `kabosu-out/uploads/<target>/` | upload state, plans and receipts |
 | `kabosu-out/work/` | staging and scratch directories |

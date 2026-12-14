@@ -2,7 +2,7 @@ schema_version = 1
 kind = "problem"
 id = "run-twice"
 title = "Encode Twice"
-solutions = ["solutions/reference", "solutions/wrong"]
+solutions = ["reference", "wrong"]
 testsets = ["tests"]
 reference_solution = "reference"
 

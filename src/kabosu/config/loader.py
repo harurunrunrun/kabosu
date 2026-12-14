@@ -133,16 +133,22 @@ def find_project_root(start: Path, config_mode: str | None = None) -> tuple[Path
     for d in [current, *current.parents]:
         native = find_config_file(d)
         native_project = False
+        pinned = None
         if native is not None:
             try:
-                native_project = parse_file(native).get("kind") == "project"
+                data = parse_file(native)
+                native_project = data.get("kind") == "project"
+                pinned = data.get("default_config_mode")
             except ConfigError:
                 native_project = True  # let the real load report the problem
         rime = (d / "PROJECT").is_file()
         if native_project and rime and config_mode is None:
-            raise ConfigError(
-                "both a native project config and a Rime PROJECT exist", file=d,
-                hint="pass --config-mode native or --config-mode rime")
+            if pinned not in ("native", "rime"):
+                raise ConfigError(
+                    "both a native project config and a Rime PROJECT exist", file=d,
+                    hint="pass --config-mode native|rime, or set default_config_mode in "
+                         f"{native.name if native else 'kabosu.toml'}")
+            config_mode = pinned
         if native_project and config_mode in (None, "native"):
             return d, "native"
         if rime and config_mode in (None, "rime"):

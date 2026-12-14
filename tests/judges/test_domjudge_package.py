@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import zipfile
 from pathlib import Path
@@ -132,13 +133,93 @@ def test_multipass_package_runs_like_judgedaemon(demo, tmp_path: Path) -> None:
         assert out.verdict == verdict, (sid, out)
 
 
-@requires_gxx
-def test_unsupported_modes_are_reported(demo) -> None:
+def _compile(tmp: Path, name: str, src: str) -> list[str]:
+    (tmp / f"{name}.cpp").write_text(src)
+    subprocess.run(["g++", "-O2", "-o", str(tmp / name), str(tmp / f"{name}.cpp")], check=True)
+    return [str(tmp / name)]
+
+
+def _relay_pkg(demo, tmp_path: Path, pid: str) -> tuple[Path, list[str]]:
     project, layout, tc = demo
-    for pid in ("multi-process", "run-twice"):
-        rep = DomjudgeAdapter().export_problem(project, project.problem(pid), layout, tc)
-        assert not rep.ok
-        assert any(i["category"] == "unsupported" for i in rep.items)
+    rep = DomjudgeAdapter().export_problem(project, project.problem(pid), layout, tc)
+    assert rep.ok, rep.render()
+    pkg = unpack(rep.output, tmp_path / "pkg")
+    y = (pkg / "problem.yaml").read_text()
+    assert "type: pass-fail interactive multi-pass" in y and "validation_passes: 2" in y
+    assert "validation:" not in y  # would make DOMjudge 9.0.2 use a compare program
+    return pkg, build_validator(pkg / "output_validators" / "kabosu_relay")
+
+
+def _judgedaemon(run: list[str], sol: list[str], pkg: Path, tmp: Path, name: str,
+                 limits: E.Limits | None = None) -> E.Outcome:
+    """Run every case like DOMjudge: interactive multi-pass, 2 passes."""
+    verdicts = []
+    for inp in sorted((pkg / "data").rglob("*.in")):
+        work = tmp / name / inp.stem
+        work.mkdir(parents=True)
+        out = E.run_multi_pass(sol, input_path=str(inp), answer_path=str(inp.with_suffix(".ans")),
+                               work_dir=str(work), limits=limits or E.Limits(time_s=2),
+                               validator_argv=run, max_passes=2, interactive=True)
+        verdicts.append(out)
+    worst = [o for o in verdicts if o.verdict != E.AC]
+    return worst[0] if worst else verdicts[0]
+
+
+MP_HANG2 = """#include <algorithm>
+#include <iostream>
+#include <string>
+#include <unistd.h>
+int main() { int r; std::string s; std::cin >> r >> s;
+  if (r == 2) for (;;) pause();
+  std::reverse(s.begin(), s.end()); std::cout << s << std::endl; }
+"""
+
+MP_INTERLEAVED_MANAGER = """#include <cstdio>
+int main() {
+  FILE* r1 = fdopen(0, "r"); FILE* w1 = fdopen(1, "w");
+  FILE* r2 = fdopen(3, "r"); FILE* w2 = fdopen(4, "w");
+  char buf[256];
+  fputs("1 abc", w1); fputc(10, w1); fflush(w1); fscanf(r1, "%255s", buf);
+  fputs("2 ", w2); fputs(buf, w2); fputc(10, w2); fflush(w2); fscanf(r2, "%255s", buf);
+  fputs("again", w1); fputc(10, w1); fflush(w1);   // process 1 again, after process 2
+  return 0;
+}
+"""
+
+
+@requires_gxx
+def test_multi_process_on_domjudge_relay(demo, tmp_path: Path) -> None:
+    _, layout, _ = demo
+    pkg, run = _relay_pkg(demo, tmp_path, "multi-process")
+    sol = lambda sid: [str(layout.program_dir("multi-process", "solution", sid) / "main.exe")]  # noqa: E731
+    assert _judgedaemon(run, sol("reference"), pkg, tmp_path, "ref").verdict == E.AC
+    assert _judgedaemon(run, sol("wrong"), pkg, tmp_path, "wrong").verdict == E.WA
+    hang = _compile(tmp_path, "hang2", MP_HANG2)
+    out = _judgedaemon(run, hang, pkg, tmp_path, "hang", E.Limits(time_s=0.5, wall_s=1.5))
+    assert out.verdict == E.TLE and len(out.passes) == 2   # process 1 passed, process 2 hung
+
+
+@requires_gxx
+def test_relay_rejects_non_sequential_protocol(demo, tmp_path: Path) -> None:
+    _, layout, _ = demo
+    pkg, run = _relay_pkg(demo, tmp_path, "multi-process")
+    vdir = pkg / "output_validators" / "kabosu_relay"
+    mgr = _compile(tmp_path, "interleaved", MP_INTERLEAVED_MANAGER)
+    shutil.copy(mgr[0], vdir / "manager_bin")
+    sol = [str(layout.program_dir("multi-process", "solution", "reference") / "main.exe")]
+    out = _judgedaemon(run, sol, pkg, tmp_path, "inter")
+    assert out.verdict == E.JUDGE_ERROR
+    assert "not sequential" in (Path(tmp_path / "inter").rglob("judgemessage.txt").__next__()
+                                .read_text())
+
+
+@requires_gxx
+def test_run_twice_on_domjudge_relay(demo, tmp_path: Path) -> None:
+    _, layout, _ = demo
+    pkg, run = _relay_pkg(demo, tmp_path, "run-twice")
+    sol = lambda sid: [str(layout.program_dir("run-twice", "solution", sid) / "main.exe")]  # noqa: E731
+    assert _judgedaemon(run, sol("reference"), pkg, tmp_path, "ref").verdict == E.AC
+    assert _judgedaemon(run, sol("wrong"), pkg, tmp_path, "wrong").verdict == E.WA
 
 
 @requires_gxx

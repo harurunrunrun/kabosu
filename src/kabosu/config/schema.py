@@ -73,6 +73,8 @@ PROJECT_FIELDS: dict[str, Field] = {
     **COMMON,
     "id": _s("Stable project ID", required=True, pattern=ID_PATTERN),
     "output_dir": _s("Output directory (default kabosu-out)"),
+    "default_config_mode": _s("Configuration used when a Rime PROJECT is in the same directory",
+                              enum=("native", "rime")),
     "toolchain_profile": _s("Toolchain profile name"),
     "master_seed": _s("16-digit hexadecimal master seed", pattern=HEX16),
     "problems": Field("array", required=True, description="Problems in contest order",

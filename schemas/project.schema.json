@@ -19,6 +19,14 @@
       "type": "string",
       "description": "Output directory (default kabosu-out)"
     },
+    "default_config_mode": {
+      "type": "string",
+      "enum": [
+        "native",
+        "rime"
+      ],
+      "description": "Configuration used when a Rime PROJECT is in the same directory"
+    },
     "toolchain_profile": {
       "type": "string",
       "description": "Toolchain profile name"

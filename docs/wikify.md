@@ -55,4 +55,3 @@ names are not included.
 
 Authentication failures, collisions and HTTP 200 error pages are reported
 as such. Page names and contents are encoded with the configured encoding.
-Tested against a fake PukiWiki with UTF-8 and EUC-JP pages.

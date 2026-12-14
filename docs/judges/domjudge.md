@@ -1,8 +1,6 @@
 # DOMjudge
 
-Target version: DOMjudge 9.0.2. Sources were read at tag `9.0.2`. The
-package programs are tested through the judgehost ABI; uploads are tested
-against a fake API server. Nothing has been verified against a live server.
+Target version: DOMjudge 9.0.2.
 
 ## Configuration
 
@@ -51,9 +49,31 @@ color = "#ff0000"
 
 Zips are deterministic: sorted entries, fixed timestamps.
 
-Not supported: multi-process and run-twice. They are reported as
-unsupported. The interactive plus multi-pass combination is exported, but
-DOMjudge 9.0.2's handling of it is unconfirmed.
+## Communication problems
+
+| kabosu mode | DOMjudge problem |
+| --- | --- |
+| multi-pass | `type: pass-fail multi-pass`, `validation: custom multi-pass` |
+| multi-pass with interactive passes | `type: pass-fail interactive multi-pass` (no `validation` key, so the validator stays a run program) |
+| multi-process | `type: pass-fail interactive multi-pass`, 2 passes, generated relay |
+| run-twice | `type: pass-fail interactive multi-pass`, 2 passes, generated relay |
+
+The relay (`output_validators/kabosu_relay`, C++ with POSIX only) is
+DOMjudge's validator and runs the problem's own programs, configured in
+`relay.conf`.
+
+- **multi-process**: in pass 1 the submission is process 1 and talks to the
+  manager live. In pass 2 a fresh manager is started, process 1's recorded
+  output is replayed to it, and the submission is process 2, live. The
+  manager must be deterministic and must finish with process 1 before it
+  needs process 2. If it sends process 1 anything different from or beyond
+  the recorded data, the relay stops with a judge error. Each process has
+  its own time limit.
+- **run-twice**: each run is one pass. For a batch run the relay sends the
+  input and records the output. For an interactive run it starts the
+  interactor. After run 1 it runs the transformer (or passes the output
+  on unchanged) to write `nextpass.in`. After run 2 it runs the checker or
+  the built-in comparison with the original input and answer.
 
 ## Upload (`kabosu upload domjudge`)
 

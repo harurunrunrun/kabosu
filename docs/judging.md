@@ -101,5 +101,5 @@ something with different semantics. The capability table:
 | Mode | DOMjudge | yukicoder | Polygon | AtCoder (atcoder-rime) | Rime export |
 | --- | --- | --- | --- | --- | --- |
 | multi-pass | native | unsupported | unsupported | unsupported | bridge |
-| multi-process | unsupported | native (judgeType kept, see yukicoder docs) | unsupported | unsupported | bridge |
-| run-twice | unsupported | unsupported | native (identity transfer only) | unsupported | bridge |
+| multi-process | relay (interactive multi-pass, sequential protocols) | native (judgeType kept, see yukicoder docs) | unsupported | unsupported | bridge |
+| run-twice | relay (interactive multi-pass) | unsupported | native (identity transfer only) | unsupported | bridge |

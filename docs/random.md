@@ -124,27 +124,3 @@ working unchanged.
 - Moving a generator from `rnd` to `kabosu::random` is an explicit migration:
   the same seed produces different test data afterwards, and the change must be
   reviewed and recorded like any other change to test data.
-
-## Verification
-
-The tests live in `tests/random/` and run with
-`pytest tests/random`. They compile the C++ test programs with every
-compiler that can build C++17 in the environment and skip compilers that are
-missing.
-
-| Check | How |
-| --- | --- |
-| Engine known vector | 10000th output of `mt19937_64` with seed 5489, both through `std::mt19937_64` and `Rng`; also a pure-Python MT19937-64 compared against the C++ raw stream |
-| Golden values | Fixed outputs of `Rng(0x0123456789abcdef)` for every API; a change means the contract was broken |
-| Independent reference | A Python implementation of `uniform_below`, `uniform_u64`, `uniform_i64`, `real01` and `shuffle` recomputes every mapped value from the raw stream printed by the C++ program, for three seeds, including near-`2^63` widths with frequent rejection, and checks how many raw values were consumed |
-| 8-bit exhaustive | The width-generic mapping in `kabosu::random::detail` instantiated for 8 bits: every raw value for every `n` in 1..255, every unsigned range `lo <= hi` (including the full range), and every signed `int8` range. Each result must occur equally often and exactly `2^8 mod width` raw values must be rejected |
-| 16-bit | The same checks for widths 1, 2, 3, `2^k - 1`, `2^k`, `2^k + 1`, `2^15 ± 1`, 65534, 65535, 48 pseudo-random widths, the full 65536 range, and boundary signed `int16` ranges |
-| 64-bit edge cases | Full-width `u64`/`i64` ranges, single-point ranges, `INT64_MIN`/`INT64_MAX`/`UINT64_MAX` endpoints, ranges crossing zero, inverted ranges and `uniform_below(0)` throwing, `parse_seed` rejecting bad input, shuffles of length 0 and 1 consuming nothing |
-| Build modes | `-O0` and `-O2`; AddressSanitizer + UndefinedBehaviorSanitizer with `-fno-sanitize-recover=all`; a warning-free build with `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror`; identical output across optimization levels and compilers |
-| testlib coexistence | Two programs including both headers in each order, compiled and run |
-| Statistical smoke test | Auxiliary only: chi-square of 100000 draws of `uniform_below(10)` with a fixed seed against a loose threshold. It is not a proof of correctness and is not meant to catch subtle bias; the exhaustive checks are |
-
-Verified so far (2026-12-14): GCC 15.2 and Clang 21.1 (with libstdc++ from
-GCC 15) on Linux x86_64 (WSL2), C++17. **Linux arm64 and other platforms
-have not been verified yet.** The contract does not depend on the platform,
-but it is only claimed for configurations that have run these tests.

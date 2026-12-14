@@ -71,14 +71,14 @@ def make_project(root: Path) -> Path:
     for k in KINDS:
         assert main(["add", str(root), "problem", k, "--kind", k]) == 0
     for pid, sols in BAD.items():
-        pdir = root / "problems" / pid
+        pdir = root / pid
         cfg = pdir / "kabosu.toml"
         text = cfg.read_text().replace("time_seconds = 2.0", "time_seconds = 0.5")
-        extra = "".join(f', "solutions/{sid}"' for sid in sols)
-        text = text.replace('"solutions/wrong"]', f'"solutions/wrong"{extra}]')
+        extra = "".join(f', "{sid}"' for sid in sols)
+        text = text.replace('"wrong"]', f'"wrong"{extra}]')
         cfg.write_text(text)
         for sid, (src, verdicts) in sols.items():
-            sdir = pdir / "solutions" / sid
+            sdir = pdir / sid
             sdir.mkdir(parents=True)
             (sdir / "main.cpp").write_text(src + "\n")
             vs = ", ".join(f'"{v}"' for v in verdicts)
@@ -87,7 +87,7 @@ def make_project(root: Path) -> Path:
                 f'[expect]\nresult = "rejected"\nverdicts = [{vs}]\n')
     for pid in KINDS:
         if pid not in BAD:
-            cfg = root / "problems" / pid / "kabosu.toml"
+            cfg = root / pid / "kabosu.toml"
             cfg.write_text(cfg.read_text().replace("time_seconds = 2.0", "time_seconds = 0.5"))
     return root
 
@@ -102,23 +102,49 @@ def kabosu_results(root: Path, config_mode: str | None = None) -> dict[tuple[str
             for r in report.results}
 
 
+def native_files(root: Path) -> dict[str, bytes]:
+    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("kabosu.toml"))
+            if "kabosu-out" not in p.parts}
+
+
 @pytest.fixture(scope="module")
-def exported(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path, dict]:
+def exported(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict, dict]:
     base = tmp_path_factory.mktemp("export")
     root = make_project(base / "demo")
     native = kabosu_results(root)
+    before = native_files(root)
     project = load_project(root)
     layout = OutputLayout(project.output_dir)
-    out = base / "demo-rime"
-    rep = export_rime(project, out, layout, load_toolchain(root))
+    rep = export_rime(project, layout, load_toolchain(root))
     assert rep.ok, rep.render()
-    return root, out, native
+    manifest = read_json(layout.area("reports", "export-rime.json"))
+    return root, native, {"before": before, "manifest": manifest}
 
 
 @requires_gxx
 @pytest.mark.slow
-def test_native_expectations_hold(exported: tuple[Path, Path, dict]) -> None:
-    _, _, native = exported
+def test_export_writes_next_to_native_files(exported: tuple[Path, dict, dict]) -> None:
+    root, _, info = exported
+    after = native_files(root)
+    assert set(after) == set(info["before"])
+    for name, data in info["before"].items():
+        if name != "kabosu.toml":
+            assert after[name] == data, name   # problem/solution/testset configs untouched
+    assert b'default_config_mode = "native"' in after["kabosu.toml"]
+    assert (root / "PROJECT").is_file() and (root / "aplusb" / "PROBLEM").is_file()
+    assert (root / "aplusb" / "reference" / "SOLUTION").is_file()
+    assert (root / "aplusb" / "rime-tests" / "TESTSET").is_file()
+    assert load_project(root).config_mode == "native"
+    assert load_project(root, "rime").config_mode == "rime"
+    # Re-exporting replaces only what kabosu generated.
+    project = load_project(root)
+    assert export_rime(project, OutputLayout(project.output_dir), load_toolchain(root)).ok
+
+
+@requires_gxx
+@pytest.mark.slow
+def test_native_expectations_hold(exported: tuple[Path, dict, dict]) -> None:
+    _, native, _ = exported
     assert all(native.values()), {k: v for k, v in native.items() if not v}
     assert len(native) == 12 + sum(len(v) for v in BAD.values())
 
@@ -136,8 +162,8 @@ def _env_without_kabosu() -> dict[str, str]:
 @requires_gxx
 @pytest.mark.rime
 @pytest.mark.slow
-def test_snapshot_runs_on_rime_without_kabosu(exported: tuple[Path, Path, dict]) -> None:
-    _, out, native = exported
+def test_snapshot_runs_on_rime_without_kabosu(exported: tuple[Path, dict, dict]) -> None:
+    out, native, _ = exported
     env = _env_without_kabosu()
     probe = subprocess.run(["python3", "-c", "import kabosu"], env=env, capture_output=True)
     assert probe.returncode != 0, "kabosu must not be importable for this test"
@@ -154,13 +180,13 @@ def test_snapshot_runs_on_rime_without_kabosu(exported: tuple[Path, Path, dict])
 
 @requires_gxx
 @pytest.mark.slow
-def test_reimport_round_trip(exported: tuple[Path, Path, dict]) -> None:
-    root, out, native = exported
-    manifest = read_json(out / "kabosu-export.json")
-    again = load_project(out, "rime")
+def test_reimport_round_trip(exported: tuple[Path, dict, dict]) -> None:
+    root, native, info = exported
+    manifest = info["manifest"]
+    again = load_project(root, "rime")
     layout = OutputLayout(again.output_dir)
     layout.ensure()
-    report = run_tests(again, layout, load_toolchain(out), RunOptions(jobs=4))
+    report = run_tests(again, layout, load_toolchain(root), RunOptions(jobs=4))
     got = {(r.problem_id, r.solution_id): r.expected.satisfied and r.error is None
            for r in report.results}
     assert got == native
@@ -180,16 +206,20 @@ def _sha(path: Path) -> str:
 @requires_gxx
 @pytest.mark.rime
 @pytest.mark.slow
-def test_regenerable_hashes_match(exported: tuple[Path, Path, dict], tmp_path: Path) -> None:
+def test_regenerable_hashes_match(exported: tuple[Path, dict, dict], tmp_path: Path) -> None:
+    import shutil
+
     root, _, _ = exported
-    project = load_project(root)
     out = tmp_path / "regen"
-    rep = export_rime(project, out, OutputLayout(project.output_dir), load_toolchain(root),
-                      mode="regenerable")
+    shutil.copytree(root, out, ignore=shutil.ignore_patterns("kabosu-out", "rime-out"))
+    project = load_project(out)
+    layout = OutputLayout(project.output_dir)
+    layout.ensure()
+    rep = export_rime(project, layout, load_toolchain(out), mode="regenerable")
     assert rep.ok, rep.render()
-    manifest = read_json(out / "kabosu-export.json")
+    manifest = read_json(layout.area("reports", "export-rime.json"))
     # Generated inputs are not shipped: Rime must regenerate them.
-    assert not (out / "aplusb" / "tests" / "random-01.in").exists()
+    assert not (out / "aplusb" / "rime-tests" / "random-01.in").exists()
     cp = subprocess.run(["rime", "build"], cwd=out, capture_output=True, text=True,
                         env=_env_without_kabosu(), timeout=900)
     assert cp.returncode == 0, cp.stdout[-3000:]

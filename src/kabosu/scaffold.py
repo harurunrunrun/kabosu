@@ -74,14 +74,14 @@ def add_problem(root: Path, name: str, kind: str = "batch", label: str | None = 
     if kind not in PROBLEM_KINDS:
         raise KabosuError(f"unknown problem kind {kind!r}", hint=", ".join(PROBLEM_KINDS))
     proj_cfg, fmt = _project_format(root)
-    pdir = root / "problems" / name
+    pdir = root / name
     if pdir.exists():
         raise KabosuError(f"{pdir} already exists", file=pdir)
     t = _TEMPLATES[kind]
     judge: dict[str, Any] = dict(t["judge"])
     problem: dict[str, Any] = {
         "schema_version": 1, "kind": "problem", "id": name, "title": t["title"],
-        "solutions": ["solutions/reference", "solutions/wrong"], "testsets": ["tests"],
+        "solutions": ["reference", "wrong"], "testsets": ["tests"],
         "reference_solution": "reference",
         "limits": {"time_seconds": 2.0, "memory_mib": 256},
         "judge": judge,
@@ -91,8 +91,8 @@ def add_problem(root: Path, name: str, kind: str = "batch", label: str | None = 
     _cfg(pdir, fmt, problem)
     for rel, text in t["judge_files"].items():
         _write(pdir / rel, text)
-    _solution(pdir / "solutions" / "reference", fmt, "reference", t["reference"], None)
-    _solution(pdir / "solutions" / "wrong", fmt, "wrong", t["wrong"],
+    _solution(pdir / "reference", fmt, "reference", t["reference"], None)
+    _solution(pdir / "wrong", fmt, "wrong", t["wrong"],
               {"result": "rejected", "verdicts": t["wrong_verdicts"]})
     tdir = pdir / "tests"
     _write(tdir / "generator.cpp", t["generator"])
@@ -119,7 +119,7 @@ def _register_problem(proj_cfg: Path, name: str, label: str | None) -> None:
         doc = tomlkit.parse(proj_cfg.read_text(encoding="utf-8"))
         problems = doc.get("problems")
         entry = tomlkit.inline_table()
-        entry.update({"id": name, "path": f"problems/{name}"})
+        entry.update({"id": name, "path": name})
         if label:
             entry["label"] = label
         if problems is None or len(problems) == 0:
@@ -139,7 +139,7 @@ def _register_problem(proj_cfg: Path, name: str, label: str | None) -> None:
         import json
 
         data = json.loads(proj_cfg.read_text(encoding="utf-8"))
-        e: dict[str, Any] = {"id": name, "path": f"problems/{name}"}
+        e: dict[str, Any] = {"id": name, "path": name}
         if label:
             e["label"] = label
         data["problems"].append(e)
@@ -163,7 +163,7 @@ def add_solution(problem_dir: Path, name: str, language: str = "cxx",
     if cfg is None or parse_file(cfg).get("kind") != "problem":
         raise KabosuError(f"{problem_dir} is not a problem directory", file=problem_dir)
     fmt = cfg.suffix[1:]
-    sdir = problem_dir / "solutions" / name
+    sdir = problem_dir / name
     ext = {"cxx": "cpp", "c": "c", "python": "py"}[language]
     body = {"cxx": "#include <iostream>\n\nint main() {\n}\n",
             "c": "int main(void) { return 0; }\n",
@@ -174,7 +174,7 @@ def add_solution(problem_dir: Path, name: str, language: str = "cxx",
     if rejected:
         data["expect"] = {"result": "rejected"}
     _cfg(sdir, fmt, data)
-    append_to_array(cfg, "solutions", f"solutions/{name}")
+    append_to_array(cfg, "solutions", name)
     return sdir
 
 

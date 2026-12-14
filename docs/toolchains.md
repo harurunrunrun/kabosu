@@ -51,4 +51,4 @@ Linux is the reference platform.
 When a limit-hit process ends by crashing, kabosu reports MLE if its peak
 RSS reached 90% of the limit or its stderr mentions `bad_alloc` or
 `MemoryError`. Values that could not be measured are reported as `null`,
-never as 0. macOS and WSL1 lack some of these limits and are not tested.
+never as 0. macOS and WSL1 lack some of these limits.

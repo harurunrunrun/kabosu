@@ -6,7 +6,7 @@ An adapter is any object with:
 | --- | --- |
 | `name: str` | unique name; must equal the entry-point name |
 | `api_version: int` | `kabosu.judges.base.JUDGE_API_VERSION` (currently 1) |
-| `capabilities() -> JudgeCapabilities` | static support table: problem kinds, formats, upload, documents, readback, verified versions, notes |
+| `capabilities() -> JudgeCapabilities` | static support table: problem kinds, formats, upload, documents, readback, target versions, notes |
 | `export(project, layout, toolchain, *, problem_ids=None) -> list[ConversionReport]` | build artifacts under `layout.area("packages", name)`; never needs credentials |
 | `diagnose(project, name, conf) -> list[(status, detail)]` | configuration checks for `kabosu doctor` |
 | `plan_upload(ctx) -> UploadPlan` *(optional)* | read the remote state; no changes |
@@ -69,4 +69,4 @@ them to receipts.
   modes you cannot express;
 - contract tests for every remote call against a fake server written from
   the target's specification;
-- a `docs/judges/<name>.md` page saying what was verified, and how.
+- a `docs/judges/<name>.md` page with the configuration and behaviour.

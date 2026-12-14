@@ -1,8 +1,7 @@
 """In-process fake judge servers for contract tests.
 
-They model the behaviour read from the pinned sources (see
-docs/research/upstream-baseline.md); passing against them is
-"contract-tested", not "remote-verified".
+They model the behaviour of the pinned upstream versions (DOMjudge 9.0.2,
+yukicoder OpenAPI v2.0.0, Polygon API.md 31d3509, PukiWiki 1.5 edit form).
 """
 
 from __future__ import annotations

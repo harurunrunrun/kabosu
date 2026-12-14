@@ -13,7 +13,8 @@ files (`scripts/generate_schemas.py`; a test keeps them current).
 - Having both `kabosu.toml` and `kabosu.json` in the same directory is an
   error.
 - A native config and a Rime `PROJECT` in the same directory are never
-  mixed. Pass `--config-mode native|rime`.
+  mixed. kabosu reads the one named by `default_config_mode`, or the one
+  given with `--config-mode native|rime`.
 - Relative paths are resolved against the directory of the file that
   contains them.
 - Unknown keys, wrong types, duplicate IDs, missing files and bad
@@ -31,6 +32,7 @@ files (`scripts/generate_schemas.py`; a test keeps them current).
 | --- | --- | --- |
 | `id` | string | stable project ID |
 | `output_dir` | string | default `kabosu-out` |
+| `default_config_mode` | `"native"` or `"rime"` | which config to read when a Rime `PROJECT` is in the same directory |
 | `master_seed` | string | 16 hex digits; case seeds derive from it |
 | `toolchain_profile` | string | label recorded in the lock |
 | `[[problems]]` | `id`, `path`, `label` | problems in contest order |
@@ -48,7 +50,7 @@ schema_version = 1
 kind = "problem"
 id = "aplusb"
 title = "A + B"
-solutions = ["solutions/reference", "solutions/wrong"]
+solutions = ["reference", "wrong"]
 testsets = ["tests"]
 reference_solution = "reference"   # default: first accepted solution
 
@@ -92,8 +94,7 @@ A program is either a source path string, or a table with `source`,
 `language`, `protocol`, `argv`, `dependencies` and `compile`
 (`standard`, `flags`, `extra_flags`). The language is inferred from the
 file extension: `c`, `cxx`, `python`, `script` (run through its shebang),
-`rust`, `go`, `java` and `kotlin`. Only `c`, `cxx`, `python` and `script`
-are covered by the test suite.
+`rust`, `go`, `java` and `kotlin`.
 
 Protocols are listed in [judging](judging.md).
 

@@ -21,16 +21,6 @@
 Tests that need a missing tool are skipped; check the pytest summary for
 skips.
 
-## Verification levels
-
-- **contract-tested**: run against fixtures, the pinned local tool (Rime,
-  ss-manager), or an in-process fake server. The fake servers in
-  `tests/judges/fake_servers.py` encode behaviour read from the pinned
-  sources: for example, DOMjudge 9.0.2 deleting test cases missing from an
-  update, and yukicoder's `newfiles` field and `detail=1` hashes.
-- **remote-verified**: run against a real service with a test account.
-  None in this release.
-
 ## Live checks (manual)
 
 No test changes external services automatically. To verify a target:
@@ -40,4 +30,3 @@ No test changes external services automatically. To verify a target:
 2. Run `kabosu upload <judge> --dry-run` and read the plan.
 3. Run `kabosu upload <judge> --non-interactive` and keep the receipt from
    `kabosu-out/uploads/<name>/receipts/`.
-4. Record the server version, date and result in `docs/status.md`.

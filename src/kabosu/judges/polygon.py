@@ -105,8 +105,7 @@ class PolygonAdapter:
             programs=("checker", "validator", "interactor", "solution"),
             documents=("statement", "editorial"), readback=True, remote_judge=True,
             resume=True,
-            verified_versions=("Polygon API.md @31d3509 (mock contract tests; not "
-                               "remote-verified)",),
+            target_versions=("Polygon API (polygon-misc 31d3509)",),
             notes=("run-twice maps to runTwice only with the identity transfer (no "
                    "kabosu transformer)",
                    "statement sections are taken from statements/<lang>/polygon/*.tex"))
