@@ -6,6 +6,11 @@ from pathlib import Path
 
 import pytest
 
+from kabosu.build.output import OutputLayout
+from kabosu.cli.main import main
+from kabosu.config.loader import load_project
+from kabosu.toolchains.toolchain import load_toolchain
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -25,3 +30,18 @@ def py(tmp_path: Path):
 
 requires_gxx = pytest.mark.skipif(shutil.which("g++") is None, reason="g++ not installed")
 requires_rime = pytest.mark.skipif(shutil.which("rime") is None, reason="rime not installed")
+
+
+DEMO_KINDS = ("checker", "interactive", "multi-pass", "multi-process", "run-twice")
+
+
+@pytest.fixture(scope="session")
+def demo(tmp_path_factory: pytest.TempPathFactory):
+    root = tmp_path_factory.mktemp("judges") / "demo"
+    assert main(["init", str(root), "--id", "demo"]) == 0
+    for k in DEMO_KINDS:
+        assert main(["add", str(root), "problem", k, "--kind", k]) == 0
+    project = load_project(root)
+    layout = OutputLayout(project.output_dir)
+    layout.ensure()
+    return project, layout, load_toolchain(root)

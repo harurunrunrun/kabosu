@@ -310,3 +310,76 @@ class PolygonHandler(Base):
         if method == "problem.info":
             return self.send(200, {"status": "OK", "result": {"timeLimit": 1000}})
         self.send(200, {"status": "OK"})
+
+
+# ---------------------------------------------------------------------------
+# PukiWiki 1.5 (edit form with digest)
+# ---------------------------------------------------------------------------
+
+
+class FakePukiwiki(FakeServer):
+    def __init__(self, encoding: str = "utf-8", auth: tuple[str, str] | None = None) -> None:
+        super().__init__(PukiwikiHandler)
+        self.encoding = encoding
+        self.pages: dict[str, str] = {}
+        self.auth = ("Basic " + base64.b64encode(f"{auth[0]}:{auth[1]}".encode()).decode()
+                     if auth else None)
+        self.posts = 0
+
+
+class PukiwikiHandler(Base):
+    def _ok(self) -> bool:
+        if self.fake.auth and self.headers.get("Authorization") != self.fake.auth:
+            self.send(401, raw=b"auth", ctype="text/html")
+            return False
+        return True
+
+    def _page(self, qs: dict[str, list[str]]) -> str:
+        from urllib.parse import unquote_to_bytes
+
+        raw = self.path.split("page=", 1)[1].split("&", 1)[0]
+        return unquote_to_bytes(raw).decode(self.fake.encoding)
+
+    def do_GET(self) -> None:  # noqa: N802
+        import hashlib
+        import html as h
+
+        if not self._ok():
+            return
+        qs = parse_qs(urlparse(self.path).query)
+        page = self._page(qs)
+        text = self.fake.pages.get(page, "")
+        enc = self.fake.encoding
+        if qs.get("cmd") == ["source"]:
+            body = f'<html><body><pre id="source">{h.escape(text)}</pre></body></html>'
+            return self.send(200, raw=body.encode(enc), ctype=f"text/html; charset={enc}")
+        digest = hashlib.md5(text.encode(enc)).hexdigest()
+        body = (f'<html><body><form action="./" method="post"><div>'
+                f'<input type="hidden" name="encode_hint" value="ぷ" />'
+                f'<input type="hidden" name="cmd" value="edit" />'
+                f'<input type="hidden" name="page" value="{h.escape(page)}" />'
+                f'<input type="hidden" name="digest" value="{digest}" />'
+                f'<textarea name="msg">{h.escape(text)}</textarea>'
+                f'<textarea name="original" style="display:none">{h.escape(text)}</textarea>'
+                f'<input type="submit" name="write" value="更新" />'
+                f'<input type="submit" name="cancel" value="キャンセル" /></div></form>'
+                f'<form><input type="hidden" name="digest" value="ffffffffffffffffffffffffffffffff" />'
+                f'</form></body></html>')
+        self.send(200, raw=body.encode(enc), ctype=f"text/html; charset={enc}")
+
+    def do_POST(self) -> None:  # noqa: N802
+        import hashlib
+
+        if not self._ok():
+            return
+        enc = self.fake.encoding
+        form = {k: v[0] for k, v in parse_qs(self.body().decode("ascii"),
+                                             encoding=enc).items()}
+        page = form["page"]
+        current = self.fake.pages.get(page, "")
+        self.fake.posts += 1
+        if form.get("digest") != hashlib.md5(current.encode(enc)).hexdigest():
+            return self.send(200, raw="<h1>更新の衝突が発生しました</h1>".encode(enc),
+                             ctype="text/html")
+        self.fake.pages[page] = form["msg"].replace("\r\n", "\n")
+        self.send(200, raw=b"<html>ok</html>", ctype="text/html")
