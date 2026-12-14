@@ -69,9 +69,37 @@ def engine_limits(problem: ProblemSpec) -> E.Limits:
     )
 
 
+def apply_constraints(project: ProjectSpec, problem: ProblemSpec, layout: OutputLayout
+                      ) -> ProblemSpec:
+    """Compile every program of the problem against its generated constraint header."""
+    import dataclasses
+
+    from kabosu.documents.build import constraint_header, with_constraints
+
+    params = constraint_header(project, layout, problem)
+    if params is None:
+        return problem
+
+    def w(spec: ProgramSpec | None) -> ProgramSpec | None:
+        return None if spec is None else with_constraints(problem, spec, params)
+
+    j = problem.judge
+    judge = dataclasses.replace(j, checker=w(j.checker), interactor=w(j.interactor),
+                                manager=w(j.manager), transformer=w(j.transformer))
+    sols = tuple(dataclasses.replace(s, program=with_constraints(problem, s.program, params))
+                 for s in problem.solutions)
+    tss = tuple(dataclasses.replace(
+        t, validators=tuple(with_constraints(problem, v, params) for v in t.validators),
+        generators=tuple(dataclasses.replace(g, program=with_constraints(problem, g.program,
+                                                                          params))
+                         for g in t.generators)) for t in problem.testsets)
+    return dataclasses.replace(problem, judge=judge, solutions=sols, testsets=tss)
+
+
 def build_problem(project: ProjectSpec, problem: ProblemSpec, layout: OutputLayout,
                   toolchain: Toolchain, *, use_cache: bool = True,
                   only_solution: str | None = None) -> ProblemBuild:
+    problem = apply_constraints(project, problem, layout)
     def prog(spec: ProgramSpec | None, role: str) -> BuiltProgram | None:
         if spec is None:
             return None
