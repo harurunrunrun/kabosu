@@ -46,3 +46,21 @@ def test_same_verdicts_as_rime(tmp_path: Path, name: str) -> None:
     expected = rime_summary(root)
     got = kabosu_summary(root)
     assert got == expected
+
+
+@requires_rime
+@requires_gxx
+@pytest.mark.rime
+@pytest.mark.parametrize("name", FIXTURES)
+def test_migrated_project_keeps_verdicts(tmp_path: Path, name: str) -> None:
+    from kabosu.compat.rime.migrate import migrate_rime_project
+
+    root = copy_fixture(name, tmp_path)
+    before = snapshot(root)
+    expected = rime_summary(root)
+    out = tmp_path / "native"
+    migrate_rime_project(root, out)
+    assert snapshot(root) == before or all(k.startswith(("kabosu-out", "rime-out"))
+                                           for k in set(snapshot(root)) ^ set(before))
+    assert not list(out.rglob("PROJECT")) and (out / "kabosu.toml").is_file()
+    assert kabosu_summary(out) == expected

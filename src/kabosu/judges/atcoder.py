@@ -131,10 +131,10 @@ class AtCoderAdapter:
             if ctx.problem_ids is not None and p.id not in ctx.problem_ids:
                 continue
             tgt = p.targets.get("atcoder", {})
-            if "task_id" not in tgt:
+            if "task_id" not in tgt and not tgt.get("spare"):
                 plan.warnings.append(f"{p.id}: no targets.atcoder.task_id; skipped")
                 continue
-            if tgt["task_id"] is None:
+            if tgt.get("spare") or tgt.get("task_id") is None:
                 plan.operations.append(PlannedOperation("skip", p.id,
                                                         "task_id = None (spare problem)"))
                 continue

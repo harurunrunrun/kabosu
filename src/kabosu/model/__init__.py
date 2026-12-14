@@ -21,7 +21,8 @@ CaseGroup = Literal["sample", "secret"]
 FAILURE_VERDICTS: tuple[str, ...] = ("WA", "PE", "TLE", "MLE", "RE", "OLE", "QLE")
 
 CHECKER_PROTOCOLS = ("rime-checker", "testlib-checker", "domjudge-validator-v9", "yukicoder-judge")
-INTERACTOR_PROTOCOLS = ("testlib-interactor", "domjudge-validator-v9", "yukicoder-reactive")
+INTERACTOR_PROTOCOLS = ("testlib-interactor", "domjudge-validator-v9", "yukicoder-reactive",
+                        "kupc-reactive")
 MANAGER_PROTOCOLS = ("domjudge-validator-v9", "yukicoder-communication")
 TRANSFORMER_PROTOCOLS = ("kabosu-run-twice-v1",)
 
