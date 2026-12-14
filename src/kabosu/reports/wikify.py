@@ -175,12 +175,14 @@ def build(project: ProjectSpec, layout: OutputLayout, *, style: str | None = Non
     model = report_model(project, layout, allow_stale=allow_stale)
     cfg = project.wikify
     show_user = bool(cfg and getattr(cfg, "show_user", False))
-    kw = {"show_user": show_user, "user": getpass.getuser(), "host": socket.gethostname()}
+    user, host = getpass.getuser(), socket.gethostname()
     out = layout.area("reports", "wikify")
     out.mkdir(parents=True, exist_ok=True)
     atomic_write_json(out / "report.json", model)
-    (out / "summary.pukiwiki").write_text(render_summary(model, **kw), encoding="utf-8")
-    (out / "full.pukiwiki").write_text(render_full(model, **kw), encoding="utf-8")
+    (out / "summary.pukiwiki").write_text(
+        render_summary(model, show_user=show_user, user=user, host=host), encoding="utf-8")
+    (out / "full.pukiwiki").write_text(
+        render_full(model, show_user=show_user, user=user, host=host), encoding="utf-8")
     return {"report": out / "report.json", "summary": out / "summary.pukiwiki",
             "full": out / "full.pukiwiki"}
 

@@ -51,9 +51,9 @@ def run_doctor(start: Path, config_mode: str | None = None) -> list[dict[str, An
             continue
         for item in adapter.diagnose(project, name, conf):
             add(f"judge:{name}", item[0], item[1])
-    for p in project.problems:
-        if not p.testsets:
-            add(f"problem:{p.id}", "warning", "no testset")
-        if p.reference_solution is None and p.judge.mode == "batch":
-            add(f"problem:{p.id}", "warning", "no reference solution")
+    for problem in project.problems:
+        if not problem.testsets:
+            add(f"problem:{problem.id}", "warning", "no testset")
+        if problem.reference_solution is None and problem.judge.mode == "batch":
+            add(f"problem:{problem.id}", "warning", "no reference solution")
     return out

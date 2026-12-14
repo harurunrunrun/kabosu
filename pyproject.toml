@@ -36,11 +36,18 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+extend-exclude = ["tests/fixtures"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests embed small solution programs as one-line strings.
+"tests/**" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 files = ["src/kabosu"]
+# Standalone scripts copied into Rime exports; exercised by tests/rime.
+exclude = ["src/kabosu/compat/rime/bridge/"]

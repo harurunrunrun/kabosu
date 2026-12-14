@@ -27,6 +27,7 @@ from kabosu.model import (
     GeneratorSpec,
     JudgeSpec,
     Limits,
+    MatchMode,
     ProblemSpec,
     ProgramSpec,
     ProjectSpec,
@@ -36,7 +37,6 @@ from kabosu.model import (
     WikifySpec,
     WikiSpec,
 )
-from kabosu.toolchains.languages import infer_language
 
 RIME_BASELINE = "46b39bc451b5e3bc84d2dc83c2d16bf693ca7be4"
 RIME_VERDICTS = ("WA", "TLE", "RE")
@@ -177,7 +177,7 @@ def _expectation(sol_calls: list[dict[str, Any]], code_kw: dict[str, Any], plus:
         return Expectation(result="rejected", match="any", verdicts=allowed, score=score)
     if plus:
         patterns = tuple(RIME_PREFIX + p for p in challenge)
-        mode = "all" if expected_verdicts is not None else "any"
+        mode: MatchMode = "all" if expected_verdicts is not None else "any"
         return Expectation(result="rejected", cases=patterns, match=mode, verdicts=allowed,
                            score=score)
     patterns = tuple(RIME_PREFIX + globmod.escape(p) for p in challenge)
@@ -334,7 +334,11 @@ def _testset(t: dict[str, Any], plus: bool, library_dir: Path | None, imp: RimeI
              ) -> tuple[TestsetSpec, JudgeSpec]:
     tdir = Path(t["dir"])
     tfile = tdir / "TESTSET"
-    gens, vals, judges, reactives, subtasks = [], [], [], [], []
+    gens: list[GeneratorSpec] = []
+    vals: list[ProgramSpec] = []
+    judges: list[ProgramSpec] = []
+    reactives: list[ProgramSpec] = []
+    subtasks: list[SubtaskSpec] = []
     for c in t["calls"]:
         name = c["call"]
         if name.endswith("_generator"):

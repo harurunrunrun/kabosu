@@ -6,10 +6,10 @@ import fcntl
 import shutil
 import subprocess
 import threading
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator
 
 from kabosu.errors import KabosuError
 from kabosu.infrastructure.fs import (
@@ -119,7 +119,8 @@ def build_program(spec: ProgramSpec, out_dir: Path, toolchain: Toolchain, *,
         replace_dir(staging, out_dir)
         atomic_write_json(manifest_path, {
             "source_fingerprint": src_fp, "fingerprint": fp, "headers": headers,
-            "run_argv": list(final_plan.run_argv), "compile_argv": list(final_plan.compile_argv or ()),
+            "run_argv": list(final_plan.run_argv),
+            "compile_argv": list(final_plan.compile_argv or ()),
             "role": spec.role, "id": spec.id, "source": str(spec.source),
             "tool": final_plan.tool.to_json() if final_plan.tool else None,
         })

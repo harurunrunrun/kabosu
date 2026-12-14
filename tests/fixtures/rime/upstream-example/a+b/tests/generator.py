@@ -2,8 +2,6 @@
 
 import random
 
-
-
 MAX = 1000000000
 seq = 0
 
@@ -12,7 +10,7 @@ def Generate(a, b):
     global seq
     filename = '50-random%02d.in' % seq
     with open(filename, 'w') as f:
-        f.write('{} {}\n'.format(a, b))
+        f.write(f'{a} {b}\n')
     seq += 1
 
 

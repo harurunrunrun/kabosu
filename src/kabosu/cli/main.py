@@ -261,10 +261,11 @@ def cmd_documents(args: argparse.Namespace) -> int:
     t = resolve_target(args)
     layout = _layout(t.project)
     tc = _toolchain(args, t.project)
-    fn: Callable[..., Any] = {
+    fns: dict[str, Callable[..., Any]] = {
         "statements": docs.build_statements, "editorials": docs.build_editorials,
         "problemset": docs.build_problemset, "editorialset": docs.build_editorialset,
-    }[args.doc]
+    }
+    fn = fns[args.doc]
     kwargs: dict[str, Any] = {"problem_ids": t.problem_ids}
     if args.doc in ("problemset", "editorialset"):
         kwargs = {"language": args.language}

@@ -310,7 +310,8 @@ def _load_problem(pdir: Path, ctx: _Context, label: str | None) -> ProblemSpec:
         reference_solution=ref, label=label,
         statements=StatementsSpec(provider=st["provider"], config=(pdir / st["config"]).resolve())
         if st else None,
-        editorials=tuple(EditorialSpec(language=e["language"], source=(pdir / e["source"]).resolve())
+        editorials=tuple(EditorialSpec(language=e["language"],
+                                       source=(pdir / e["source"]).resolve())
                          for e in d.get("editorials", [])),
         targets={k: dict(v) for k, v in d.get("targets", {}).items()},
         wiki=WikiSpec(page=wiki.get("page"), assignees=tuple(wiki.get("assignees", ())),

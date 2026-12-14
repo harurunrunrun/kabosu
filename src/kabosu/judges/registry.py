@@ -54,5 +54,6 @@ def get_adapter(name: str) -> Any:
     adapters = all_adapters()
     real = ALIASES.get(name, name)
     if real not in adapters:
-        raise KabosuError(f"unknown judge {name!r}", hint=f"available: {', '.join(sorted(adapters))}")
+        raise KabosuError(f"unknown judge {name!r}",
+                          hint=f"available: {', '.join(sorted(adapters))}")
     return adapters[real]

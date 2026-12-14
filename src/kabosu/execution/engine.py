@@ -983,6 +983,7 @@ def run_twice(
         if n == 1 and transformer_argv is None:
             stage_input = stage_output
         elif n == 1:
+            assert transformer_argv is not None
             next_input = os.path.join(work_dir, "run2.input")
             with open(os.path.join(work_dir, "transformer.log"), "wb") as lf:
                 tp = Process(transformer_argv + [input_path, stage_output, next_input],

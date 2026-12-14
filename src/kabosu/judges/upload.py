@@ -43,7 +43,8 @@ def run_upload(adapter: Any, project: ProjectSpec, layout: OutputLayout, toolcha
                skip_tests: bool = False) -> UploadResult:
     """kabosu never prompts; ``non_interactive`` only documents that intent."""
     del non_interactive
-    if not adapter.capabilities().upload or not isinstance(adapter, JudgeUploader):
+    can_upload = isinstance(adapter, JudgeUploader)
+    if not adapter.capabilities().upload or not can_upload:
         raise UnsupportedError(f"the {adapter.name} adapter supports export only, not upload")
     name, conf = resolve_target(project, adapter.name, target_name)
     if not skip_tests:

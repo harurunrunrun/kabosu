@@ -165,7 +165,8 @@ def add_solution(problem_dir: Path, name: str, language: str = "cxx",
     fmt = cfg.suffix[1:]
     sdir = problem_dir / "solutions" / name
     ext = {"cxx": "cpp", "c": "c", "python": "py"}[language]
-    body = {"cxx": "#include <iostream>\n\nint main() {\n}\n", "c": "int main(void) { return 0; }\n",
+    body = {"cxx": "#include <iostream>\n\nint main() {\n}\n",
+            "c": "int main(void) { return 0; }\n",
             "python": "import sys\n"}[language]
     _write(sdir / f"main.{ext}", body)
     data: dict[str, Any] = {"schema_version": 1, "kind": "solution", "id": name,

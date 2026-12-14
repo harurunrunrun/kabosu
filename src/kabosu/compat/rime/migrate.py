@@ -19,7 +19,7 @@ from kabosu.config.writer import write_new
 from kabosu.errors import KabosuError
 from kabosu.infrastructure.fs import atomic_write_json
 from kabosu.judging.patterns import RIME_PREFIX
-from kabosu.model import ProblemSpec, ProgramSpec, ProjectSpec
+from kabosu.model import ProblemSpec, ProgramSpec
 
 RIME_FILES = ("PROJECT", "PROBLEM", "SOLUTION", "TESTSET")
 CPLUSPLUS = {"201103": "gnu++11", "201402": "gnu++14", "201703": "gnu++17",

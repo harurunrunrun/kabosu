@@ -212,7 +212,8 @@ def plan(program: ProgramSpec, out_dir: Path, toolchain: Toolchain) -> Plan:
         argv = [tool.path, "-o", str(exe), str(src), *std, *flags, *includes,
                 "-MMD", "-MF", str(depfile)]
         identity["tool"] = tool.to_json()
-        return Plan(tuple(argv), src.parent, (str(exe), *program.argv), depfile, tool, identity)
+        return Plan(tuple(argv), src.parent, (str(exe), *program.argv), depfile, tool,
+                    identity)
     if lang == "python":
         tool = toolchain.tool("python")
         identity["tool"] = tool.to_json()
@@ -238,27 +239,28 @@ def plan(program: ProgramSpec, out_dir: Path, toolchain: Toolchain) -> Plan:
     if lang == "rust":
         tool = toolchain.tool("rust")
         identity["tool"] = tool.to_json()
-        argv = (tool.path, "-o", str(exe), str(src), *program.flags)
-        return Plan(argv, src.parent, (str(exe), *program.argv), None, tool, identity)
+        rust_argv = (tool.path, "-o", str(exe), str(src), *program.flags)
+        return Plan(rust_argv, src.parent, (str(exe), *program.argv), None, tool, identity)
     if lang == "go":
         tool = toolchain.tool("go")
         identity["tool"] = tool.to_json()
-        argv = (tool.path, "build", "-o", str(exe), *program.flags, str(src))
-        return Plan(argv, src.parent, (str(exe), *program.argv), None, tool, identity)
+        go_argv = (tool.path, "build", "-o", str(exe), *program.flags, str(src))
+        return Plan(go_argv, src.parent, (str(exe), *program.argv), None, tool, identity)
     if lang == "java":
         tool = toolchain.tool("java")
         identity["tool"] = tool.to_json()
         java = shutil.which("java") or "java"
-        argv = (tool.path, "-encoding", "UTF-8", "-d", str(out_dir), *program.flags, str(src))
-        return Plan(argv, src.parent, (java, "-cp", str(out_dir), "Main", *program.argv), None,
+        java_argv = (tool.path, "-encoding", "UTF-8", "-d", str(out_dir), *program.flags,
+                     str(src))
+        return Plan(java_argv, src.parent, (java, "-cp", str(out_dir), "Main", *program.argv), None,
                     tool, identity)
     if lang == "kotlin":
         tool = toolchain.tool("kotlin")
         identity["tool"] = tool.to_json()
         kotlin = shutil.which("kotlin") or "kotlin"
         main = src.stem.capitalize() + "Kt"
-        argv = (tool.path, "-d", str(out_dir), *program.flags, str(src))
-        return Plan(argv, src.parent, (kotlin, "-cp", str(out_dir), main, *program.argv), None,
+        kt_argv = (tool.path, "-d", str(out_dir), *program.flags, str(src))
+        return Plan(kt_argv, src.parent, (kotlin, "-cp", str(out_dir), main, *program.argv), None,
                     tool, identity)
     raise ToolchainError(f"unsupported language {lang!r}", hint=program.origin)
 

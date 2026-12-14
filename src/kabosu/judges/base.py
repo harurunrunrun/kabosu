@@ -83,7 +83,8 @@ class UploadResult:
     plan: UploadPlan | None = None
     #: Per operation: {"subject", "action", "status": done|failed|unknown|skipped, ...}
     results: list[dict[str, Any]] = field(default_factory=list)
-    verification: str = "not-verified"  # not-verified | uploaded | readback-verified | judge-verified
+    #: not-verified | uploaded | readback-verified | judge-verified
+    verification: str = "not-verified"
     errors: list[str] = field(default_factory=list)
     receipt: Path | None = None
 

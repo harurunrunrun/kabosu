@@ -21,7 +21,6 @@ from kabosu.build.output import OutputLayout
 from kabosu.build.programs import BuiltProgram, build_program, path_lock
 from kabosu.errors import KabosuError
 from kabosu.execution import engine as E
-from kabosu.judging.patterns import match_case
 from kabosu.infrastructure.fs import (
     atomic_write_bytes,
     atomic_write_json,
@@ -29,6 +28,7 @@ from kabosu.infrastructure.fs import (
     read_json,
     sha256_file,
 )
+from kabosu.judging.patterns import match_case
 from kabosu.model import ProblemSpec, ProjectSpec, TestsetSpec
 from kabosu.toolchains.toolchain import Toolchain
 
@@ -57,7 +57,7 @@ def expand_args(args: tuple[str, ...], values: dict[str, str]) -> list[str]:
 
 def natural_key(name: str) -> str:
     """Rime's ordering: digit runs right-aligned to width 8 with spaces."""
-    return re.sub(r"\d+", lambda m: "%8s" % m.group(0), name)
+    return re.sub(r"\d+", lambda m: f"{m.group(0):>8}", name)
 
 
 @dataclass
