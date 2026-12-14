@@ -143,6 +143,18 @@ def _limits_preexec(limits: Limits) -> Any:
     return apply
 
 
+_ACTIVE: set[Any] = set()  # objects with a kill() method
+_ACTIVE_LOCK = threading.Lock()
+
+
+def kill_all() -> None:
+    """Kill every process group started by this module (for signal handlers)."""
+    with _ACTIVE_LOCK:
+        procs = list(_ACTIVE)
+    for p in procs:
+        p.kill()
+
+
 class Process:
     """A launched child process with rusage collection and group kill."""
 
@@ -181,6 +193,8 @@ class Process:
             self.result.launch_error = f"{type(exc).__name__}: {exc}"
             self._done.set()
             return
+        with _ACTIVE_LOCK:
+            _ACTIVE.add(self)
         self._waiter = threading.Thread(target=self._wait, daemon=True)
         self._waiter.start()
 
@@ -213,6 +227,8 @@ class Process:
             res.memory_exceeded = True
         # Clean up any grandchildren left in the session.
         _kill_group(pid)
+        with _ACTIVE_LOCK:
+            _ACTIVE.discard(self)
         self._done.set()
 
     def wait(self, timeout: float | None) -> bool:
@@ -230,6 +246,16 @@ class Process:
             self.kill()
             self.wait(None)
         return self.result
+
+
+class _Group:
+    """Process group handle registered for :func:`kill_all`."""
+
+    def __init__(self, pid: int) -> None:
+        self.pid = pid
+
+    def kill(self) -> None:
+        _kill_group(self.pid)
 
 
 def _kill_group(pid: int) -> None:
@@ -831,6 +857,9 @@ def run_multi_process(
                                 start_new_session=True, preexec_fn=manager_preexec)
         mres = ProcResult(argv=margv)
         launch_ok = True
+        group = _Group(mpop.pid)
+        with _ACTIVE_LOCK:
+            _ACTIVE.add(group)
     except OSError as exc:
         mpop = None
         mres = ProcResult(argv=margv, launch_error=str(exc))
@@ -848,6 +877,8 @@ def run_multi_process(
             _kill_group(mpop.pid)
             mpop.wait()
         _kill_group(mpop.pid)
+        with _ACTIVE_LOCK:
+            _ACTIVE.discard(group)
         mres.wall_s = time.monotonic() - start
         rc = mpop.returncode
         if rc is not None and rc < 0:

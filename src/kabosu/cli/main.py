@@ -204,8 +204,6 @@ def cmd_import_rime(args: argparse.Namespace) -> int:
 
 
 def cmd_export(args: argparse.Namespace) -> int:
-    from kabosu.judges.registry import get_adapter
-
     t = resolve_target(args)
     layout = _layout(t.project)
     tc = _toolchain(args, t.project)
@@ -217,6 +215,8 @@ def cmd_export(args: argparse.Namespace) -> int:
                           strict=not args.no_strict)
         _emit(args, rep.to_json(), rep.render())
         return EXIT_OK if rep.ok else EXIT_FAILED
+    from kabosu.judges.registry import get_adapter
+
     adapter = get_adapter(args.judge)
     reports = adapter.export(t.project, layout, tc, problem_ids=t.problem_ids)
     ok = True
