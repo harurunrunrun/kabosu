@@ -1,0 +1,4 @@
+schema_version = 1
+kind = "solution"
+id = "reference"
+source = "main.cpp"

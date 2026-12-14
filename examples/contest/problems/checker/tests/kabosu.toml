@@ -1,0 +1,38 @@
+schema_version = 1
+kind = "testset"
+id = "tests"
+static_inputs = ["*.in"]
+samples = ["00-sample*"]
+
+[[generators]]
+id = "random"
+source = "generator.cpp"
+
+[[validators]]
+id = "validator"
+source = "validator.cpp"
+
+[[cases]]
+id = "random-01"
+generator = "random"
+args = ["{seed}"]
+
+[[cases]]
+id = "random-02"
+generator = "random"
+args = ["{seed}"]
+
+[[cases]]
+id = "random-03"
+generator = "random"
+args = ["{seed}"]
+
+[[cases]]
+id = "random-04"
+generator = "random"
+args = ["{seed}"]
+
+[[cases]]
+id = "random-05"
+generator = "random"
+args = ["{seed}"]

@@ -1,0 +1,29 @@
+schema_version = 1
+kind = "project"
+id = "example-contest"
+output_dir = "kabosu-out"
+master_seed = "0123456789abcdef"
+
+[defaults.cxx]
+standard = "c++23"
+flags = ["-O2", "-Wall", "-Wextra"]
+
+[[problems]]
+id = "aplusb"
+path = "problems/aplusb"
+label = "A"
+[[problems]]
+id = "checker"
+path = "problems/checker"
+[[problems]]
+id = "interactive"
+path = "problems/interactive"
+[[problems]]
+id = "multi-pass"
+path = "problems/multi-pass"
+[[problems]]
+id = "multi-process"
+path = "problems/multi-process"
+[[problems]]
+id = "run-twice"
+path = "problems/run-twice"

@@ -1,0 +1,20 @@
+schema_version = 1
+kind = "problem"
+id = "multi-process"
+title = "Relay"
+solutions = ["solutions/reference", "solutions/wrong"]
+testsets = ["tests"]
+reference_solution = "reference"
+
+[limits]
+time_seconds = 2.0
+memory_mib = 256
+
+[judge]
+kind = "communication"
+protocol = "yukicoder-communication"
+manager = "judge/manager.cpp"
+
+[execution]
+mode = "multi-process"
+processes = 2

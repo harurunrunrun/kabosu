@@ -1,0 +1,8 @@
+schema_version = 1
+kind = "solution"
+id = "wrong"
+source = "main.cpp"
+
+[expect]
+result = "rejected"
+verdicts = ["WA"]

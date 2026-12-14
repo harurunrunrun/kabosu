@@ -285,7 +285,7 @@ def cmd_wikify(args: argparse.Namespace) -> int:
               "\n".join(f"wrote {v}" for v in out.values()))
         return EXIT_OK
     if args.action == "publish":
-        res = wikify.publish(t.project, layout, style=args.style)
+        res = wikify.publish(t.project, layout, style=args.style, force=args.force)
         _emit(args, res, f"{res['status']}: {res['page']}")
         return EXIT_OK if res["status"] in ("updated", "unchanged") else EXIT_FAILED
     res = wikify.run(t.project, layout, tc, style=args.style, skip_clean=args.skip_clean,
@@ -428,6 +428,9 @@ def build_parser() -> argparse.ArgumentParser:
         c = wsub.add_parser(action)
         _common(c)
         c.add_argument("--style", choices=("summary", "full"))
+        if action == "publish":
+            c.add_argument("--force", action="store_true",
+                           help="overwrite a page edited by someone else")
         if action == "run":
             c.add_argument("--skip-clean", action="store_true")
             c.add_argument("-j", "--jobs", type=int, default=1)

@@ -1,0 +1,19 @@
+schema_version = 1
+kind = "problem"
+id = "checker"
+title = "Split N"
+solutions = ["solutions/reference", "solutions/wrong"]
+testsets = ["tests"]
+reference_solution = "reference"
+
+[limits]
+time_seconds = 2.0
+memory_mib = 256
+
+[judge]
+kind = "batch"
+comparison = "checker"
+
+[judge.checker]
+source = "judge/checker.cpp"
+protocol = "testlib-checker"
