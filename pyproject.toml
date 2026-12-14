@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kabosu"
+version = "0.1.0.dev0"
+description = "Problem preparation, verification and distribution toolkit for competitive programming"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "tomli-w>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "mypy>=1.10", "ruff>=0.5"]
+
+[project.scripts]
+kabosu = "kabosu.cli.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kabosu"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"schemas" = "kabosu/_data/schemas"
+"include" = "kabosu/_data/include"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "rime: requires the pinned Rime executable on PATH",
+    "slow: slow tests",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src/kabosu"]
