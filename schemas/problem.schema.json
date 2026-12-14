@@ -1,0 +1,529 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kabosu.invalid/schemas/problem.schema.json",
+  "title": "kabosu problem configuration (schema_version 1)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "problem"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$",
+      "description": "Stable problem ID"
+    },
+    "title": {
+      "type": "string",
+      "description": "Display title"
+    },
+    "solutions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Solution directories"
+    },
+    "testsets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Testset directories"
+    },
+    "reference_solution": {
+      "type": "string",
+      "description": "ID of the solution producing answers"
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "time_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "memory_mib": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "output_mib": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "time_seconds"
+      ],
+      "additionalProperties": false
+    },
+    "judge": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "batch",
+            "interactive",
+            "communication"
+          ],
+          "description": "Problem kind"
+        },
+        "comparison": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "lines",
+            "tokens",
+            "float",
+            "checker"
+          ],
+          "description": "Output comparison"
+        },
+        "float_absolute_error": {
+          "type": "number",
+          "minimum": 0
+        },
+        "float_relative_error": {
+          "type": "number",
+          "minimum": 0
+        },
+        "protocol": {
+          "type": "string",
+          "description": "Protocol of the main judge program"
+        },
+        "checker": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "description": "Source file, relative to this config file"
+                },
+                "language": {
+                  "type": "string",
+                  "description": "Language (c, cxx, python, script, rust, go, java); inferred from extension"
+                },
+                "protocol": {
+                  "type": "string",
+                  "description": "Calling convention of this program"
+                },
+                "argv": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Extra command-line arguments"
+                },
+                "dependencies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Extra files the program needs (headers, data)"
+                },
+                "compile": {
+                  "type": "object",
+                  "properties": {
+                    "standard": {
+                      "type": "string",
+                      "description": "Language standard, e.g. c++23"
+                    },
+                    "flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Flags; replaces inherited flags"
+                    },
+                    "extra_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Flags appended to inherited flags"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Compiler settings"
+                }
+              },
+              "required": [
+                "source"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "description": "Source path, or a table with 'source'"
+        },
+        "checker_protocol": {
+          "type": "string",
+          "description": "Protocol of the checker when 'protocol' names another program"
+        },
+        "interactor": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "description": "Source file, relative to this config file"
+                },
+                "language": {
+                  "type": "string",
+                  "description": "Language (c, cxx, python, script, rust, go, java); inferred from extension"
+                },
+                "protocol": {
+                  "type": "string",
+                  "description": "Calling convention of this program"
+                },
+                "argv": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Extra command-line arguments"
+                },
+                "dependencies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Extra files the program needs (headers, data)"
+                },
+                "compile": {
+                  "type": "object",
+                  "properties": {
+                    "standard": {
+                      "type": "string",
+                      "description": "Language standard, e.g. c++23"
+                    },
+                    "flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Flags; replaces inherited flags"
+                    },
+                    "extra_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Flags appended to inherited flags"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Compiler settings"
+                }
+              },
+              "required": [
+                "source"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "description": "Source path, or a table with 'source'"
+        },
+        "interactor_protocol": {
+          "type": "string",
+          "description": "Protocol of the interactor"
+        },
+        "manager": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "description": "Source file, relative to this config file"
+                },
+                "language": {
+                  "type": "string",
+                  "description": "Language (c, cxx, python, script, rust, go, java); inferred from extension"
+                },
+                "protocol": {
+                  "type": "string",
+                  "description": "Calling convention of this program"
+                },
+                "argv": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Extra command-line arguments"
+                },
+                "dependencies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Extra files the program needs (headers, data)"
+                },
+                "compile": {
+                  "type": "object",
+                  "properties": {
+                    "standard": {
+                      "type": "string",
+                      "description": "Language standard, e.g. c++23"
+                    },
+                    "flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Flags; replaces inherited flags"
+                    },
+                    "extra_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Flags appended to inherited flags"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Compiler settings"
+                }
+              },
+              "required": [
+                "source"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "description": "Source path, or a table with 'source'"
+        },
+        "transformer": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "description": "Source file, relative to this config file"
+                },
+                "language": {
+                  "type": "string",
+                  "description": "Language (c, cxx, python, script, rust, go, java); inferred from extension"
+                },
+                "protocol": {
+                  "type": "string",
+                  "description": "Calling convention of this program"
+                },
+                "argv": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Extra command-line arguments"
+                },
+                "dependencies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Extra files the program needs (headers, data)"
+                },
+                "compile": {
+                  "type": "object",
+                  "properties": {
+                    "standard": {
+                      "type": "string",
+                      "description": "Language standard, e.g. c++23"
+                    },
+                    "flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Flags; replaces inherited flags"
+                    },
+                    "extra_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Flags appended to inherited flags"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Compiler settings"
+                }
+              },
+              "required": [
+                "source"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "description": "Source path, or a table with 'source'"
+        }
+      },
+      "additionalProperties": false
+    },
+    "execution": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "batch",
+            "interactive",
+            "multi-pass",
+            "multi-process",
+            "run-twice"
+          ],
+          "description": "Execution mode"
+        },
+        "max_passes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "processes": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "interactive_passes": {
+          "type": "boolean",
+          "description": "Each pass is interactive"
+        },
+        "first_run": {
+          "type": "string",
+          "enum": [
+            "batch",
+            "interactive"
+          ],
+          "description": "run-twice stage 1"
+        },
+        "second_run": {
+          "type": "string",
+          "enum": [
+            "batch",
+            "interactive"
+          ],
+          "description": "run-twice stage 2"
+        }
+      },
+      "additionalProperties": false
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "standard": {
+            "type": "string",
+            "description": "Language standard, e.g. c++23"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Flags; replaces inherited flags"
+          },
+          "extra_flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Flags appended to inherited flags"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Compiler settings"
+      }
+    },
+    "statements": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "statements-manager"
+          ],
+          "description": "Statement provider"
+        },
+        "config": {
+          "type": "string",
+          "description": "statements-manager problem.toml"
+        }
+      },
+      "required": [
+        "provider",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "editorials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "Language"
+          },
+          "source": {
+            "type": "string",
+            "description": "Source document"
+          }
+        },
+        "required": [
+          "language",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "targets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object"
+      },
+      "description": "Per-judge settings"
+    },
+    "wiki": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "string",
+          "description": "Wiki page name"
+        },
+        "assignees": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Assignees"
+        },
+        "requires_custom_judge": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "id",
+    "limits"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kabosu.invalid/schemas/solution.schema.json",
+  "title": "kabosu solution configuration (schema_version 1)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "solution"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$",
+      "description": "Solution ID"
+    },
+    "source": {
+      "type": "string",
+      "description": "Source file, relative to this config file"
+    },
+    "language": {
+      "type": "string",
+      "description": "Language (c, cxx, python, script, rust, go, java); inferred from extension"
+    },
+    "argv": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Extra command-line arguments"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Extra files the program needs (headers, data)"
+    },
+    "compile": {
+      "type": "object",
+      "properties": {
+        "standard": {
+          "type": "string",
+          "description": "Language standard, e.g. c++23"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Flags; replaces inherited flags"
+        },
+        "extra_flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Flags appended to inherited flags"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Compiler settings"
+    },
+    "expect": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "rejected"
+          ],
+          "description": "accepted or rejected"
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Glob patterns of case IDs (default: all)"
+        },
+        "match": {
+          "type": "string",
+          "enum": [
+            "any",
+            "all"
+          ],
+          "description": "any: some selected case fails; all: every selected case fails"
+        },
+        "verdicts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Allowed failure verdicts"
+        },
+        "score": {
+          "type": "integer",
+          "description": "Expected total score with subtasks"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "id",
+    "source"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kabosu.invalid/schemas/testset.schema.json",
+  "title": "kabosu testset configuration (schema_version 1)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "testset"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$",
+      "description": "Testset ID"
+    },
+    "static_inputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Glob patterns of static input files"
+    },
+    "answer_extensions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Answer file extensions tried for static inputs"
+    },
+    "invalid_inputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Glob patterns of inputs the validators must reject"
+    },
+    "samples": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Glob patterns of case IDs published as samples"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$",
+            "description": "Case ID"
+          },
+          "input": {
+            "type": "string",
+            "description": "Static input file"
+          },
+          "answer": {
+            "type": "string",
+            "description": "Static answer file"
+          },
+          "generator": {
+            "type": "string",
+            "description": "Generator ID (stdout mode)"
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Generator arguments; placeholders {seed} {case_id} {problem_id}"
+          },
+          "seed": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{16}$",
+            "description": "Explicit 16-digit hex seed"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "secret"
+            ],
+            "description": "sample or secret"
+          },
+          "comment": {
+            "type": "string",
+            "description": "Free-form comment"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "generators": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$",
+            "description": "Generator ID"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "stdout",
+              "files"
+            ],
+            "description": "stdout: one case per run; files: writes *.in into its cwd"
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments for files mode"
+          },
+          "source": {
+            "type": "string",
+            "description": "Source file, relative to this config file"
+          },
+          "language": {
+            "type": "string",
+            "description": "Language (c, cxx, python, script, rust, go, java); inferred from extension"
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Extra files the program needs (headers, data)"
+          },
+          "compile": {
+            "type": "object",
+            "properties": {
+              "standard": {
+                "type": "string",
+                "description": "Language standard, e.g. c++23"
+              },
+              "flags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Flags; replaces inherited flags"
+              },
+              "extra_flags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Flags appended to inherited flags"
+              }
+            },
+            "additionalProperties": false,
+            "description": "Compiler settings"
+          }
+        },
+        "required": [
+          "id",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "validators": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$",
+            "description": "Validator ID"
+          },
+          "source": {
+            "type": "string",
+            "description": "Source file, relative to this config file"
+          },
+          "language": {
+            "type": "string",
+            "description": "Language (c, cxx, python, script, rust, go, java); inferred from extension"
+          },
+          "argv": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Extra command-line arguments"
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Extra files the program needs (headers, data)"
+          },
+          "compile": {
+            "type": "object",
+            "properties": {
+              "standard": {
+                "type": "string",
+                "description": "Language standard, e.g. c++23"
+              },
+              "flags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Flags; replaces inherited flags"
+              },
+              "extra_flags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Flags appended to inherited flags"
+              }
+            },
+            "additionalProperties": false,
+            "description": "Compiler settings"
+          }
+        },
+        "required": [
+          "id",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "subtasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Subtask ID"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Glob patterns of case IDs"
+          }
+        },
+        "required": [
+          "id",
+          "score"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "id"
+  ],
+  "additionalProperties": false
+}

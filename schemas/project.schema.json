@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kabosu.invalid/schemas/project.schema.json",
+  "title": "kabosu project configuration (schema_version 1)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "project"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$",
+      "description": "Stable project ID"
+    },
+    "output_dir": {
+      "type": "string",
+      "description": "Output directory (default kabosu-out)"
+    },
+    "toolchain_profile": {
+      "type": "string",
+      "description": "Toolchain profile name"
+    },
+    "master_seed": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{16}$",
+      "description": "16-digit hexadecimal master seed"
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$",
+            "description": "Problem ID"
+          },
+          "path": {
+            "type": "string",
+            "description": "Problem directory"
+          },
+          "label": {
+            "type": "string",
+            "description": "Contest label, e.g. A"
+          }
+        },
+        "required": [
+          "id",
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Problems in contest order"
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "standard": {
+            "type": "string",
+            "description": "Language standard, e.g. c++23"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Flags; replaces inherited flags"
+          },
+          "extra_flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Flags appended to inherited flags"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Compiler settings"
+      },
+      "description": "Compiler defaults per language"
+    },
+    "documents": {
+      "type": "object",
+      "properties": {
+        "statements_manager_project": {
+          "type": "string",
+          "description": "statements-manager problemset.toml"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Document languages"
+        },
+        "problemset_language": {
+          "type": "string",
+          "description": "Default problem set language"
+        }
+      },
+      "additionalProperties": false
+    },
+    "judges": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "adapter": {
+            "type": "string",
+            "description": "Adapter name"
+          }
+        },
+        "required": [
+          "adapter"
+        ],
+        "additionalProperties": true
+      },
+      "description": "Judge connections"
+    },
+    "reports": {
+      "type": "object",
+      "properties": {
+        "wikify": {
+          "type": "object",
+          "properties": {
+            "publisher": {
+              "type": "string",
+              "enum": [
+                "pukiwiki"
+              ],
+              "description": "Publisher"
+            },
+            "url": {
+              "type": "string",
+              "description": "Wiki URL"
+            },
+            "page": {
+              "type": "string",
+              "description": "Page name"
+            },
+            "style": {
+              "type": "string",
+              "enum": [
+                "summary",
+                "full"
+              ],
+              "description": "summary or full"
+            },
+            "encoding": {
+              "type": "string",
+              "description": "Page encoding"
+            },
+            "credential_ref": {
+              "type": "string",
+              "description": "Credential reference, e.g. env:NAME"
+            },
+            "auth_realm": {
+              "type": "string",
+              "description": "HTTP basic auth realm"
+            }
+          },
+          "required": [
+            "publisher",
+            "url",
+            "page"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "id",
+    "problems"
+  ],
+  "additionalProperties": false
+}
