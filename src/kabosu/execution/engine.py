@@ -935,17 +935,18 @@ def run_twice(
     limits: Limits,
     first: StageSpec,
     second: StageSpec,
-    transformer_argv: list[str],
+    transformer_argv: list[str] | None,
     judge: JudgeConfig,
     case_id: str = "",
 ) -> Outcome:
     """Two runs of the same solution with independent state.
 
     Stage 1 reads the test input. Its output (batch stdout, or the
-    interactor's output file for interactive stages) is converted by the
-    transformer (``INPUT STAGE1_OUTPUT STAGE2_INPUT``, exit 0 = accept,
-    otherwise WA) into the stage 2 input. Stage 2's output is judged with
-    ``judge`` against the original answer.
+    interactor's output file for interactive stages) becomes the stage 2
+    input, either unchanged (``transformer_argv`` is None; this is Polygon's
+    ``runTwice``) or converted by the transformer (``INPUT STAGE1_OUTPUT
+    STAGE2_INPUT``, exit 0 = accept, otherwise WA). Stage 2's output is
+    judged with ``judge`` against the original answer.
     """
     passes: list[dict[str, Any]] = []
     procs: dict[str, ProcResult] = {}
@@ -979,7 +980,9 @@ def run_twice(
         if verdict != AC:
             return Outcome(verdict=verdict, message=f"run {n}: {verdict}", processes=procs,
                            passes=passes)
-        if n == 1:
+        if n == 1 and transformer_argv is None:
+            stage_input = stage_output
+        elif n == 1:
             next_input = os.path.join(work_dir, "run2.input")
             with open(os.path.join(work_dir, "transformer.log"), "wb") as lf:
                 tp = Process(transformer_argv + [input_path, stage_output, next_input],

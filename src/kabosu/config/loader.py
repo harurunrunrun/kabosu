@@ -390,9 +390,6 @@ def _judge(d: dict[str, Any], ctx: _Context, pdir: Path, f: Path,
     first = e.get("first_run", "batch")
     second = e.get("second_run", "batch")
     if mode == "run-twice":
-        if transformer is None:
-            raise ConfigError("run-twice problems need judge.transformer", file=f,
-                              setting="judge.transformer")
         if "interactive" in (first, second) and interactor is None:
             raise ConfigError("an interactive run needs judge.interactor", file=f,
                               setting="judge.interactor")

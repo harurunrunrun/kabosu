@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import json
 import shutil
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +31,7 @@ from kabosu.infrastructure.fs import atomic_write_json, sha256_file
 from kabosu.judging.patterns import RIME_PREFIX
 from kabosu.judging.runner import build_problem, engine_limits
 from kabosu.model import ProblemSpec, ProgramSpec, ProjectSpec, SolutionSpec
+from kabosu.model.conversion import ConversionReport
 from kabosu.toolchains.toolchain import Toolchain, bundled_include_dir
 
 BRIDGE_DIR = Path(__file__).resolve().parent / "bridge"
@@ -39,42 +39,6 @@ BRIDGE_FILES = ("kabosu_bridge.py", "kabosu_judge.py", "kabosu_prepare.py", "kab
 #: kabosu verdict -> what Rime reports for it through the bridge.
 RIME_VERDICT = {"WA": "WA", "PE": "WA", "QLE": "WA", "TLE": "TLE", "MLE": "RE", "OLE": "RE",
                 "RE": "RE"}
-CATEGORIES = ("preserved", "adapted", "auxiliary-only", "unsupported")
-
-
-@dataclass
-class ConversionReport:
-    target: str
-    output: Path
-    mode: str
-    items: list[dict[str, str]] = field(default_factory=list)
-    hashes: dict[str, dict[str, dict[str, str]]] = field(default_factory=dict)
-    strict: bool = True
-
-    def add(self, category: str, subject: str, detail: str) -> None:
-        assert category in CATEGORIES
-        self.items.append({"category": category, "subject": subject, "detail": detail})
-
-    @property
-    def ok(self) -> bool:
-        return not (self.strict and any(i["category"] == "unsupported" for i in self.items))
-
-    def to_json(self) -> dict[str, Any]:
-        return {"target": self.target, "output": str(self.output), "mode": self.mode,
-                "ok": self.ok, "items": self.items, "hashes": self.hashes}
-
-    def render(self) -> str:
-        lines = [f"export {self.target} ({self.mode}) -> {self.output}"]
-        for cat in CATEGORIES:
-            sel = [i for i in self.items if i["category"] == cat]
-            if sel:
-                lines.append(f"  {cat}: {len(sel)}")
-                if cat != "preserved":
-                    lines += [f"    - {i['subject']}: {i['detail']}" for i in sel]
-        lines.append("  result: " + ("OK" if self.ok else "FAILED (unsupported items, strict)"))
-        return "\n".join(lines)
-
-
 def _py(v: Any) -> str:
     """Python literal for DSL arguments (round-trips through ast.literal_eval)."""
     return repr(v)

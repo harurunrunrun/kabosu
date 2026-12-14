@@ -1,0 +1,150 @@
+"""Run the generated DOMjudge package programs through the judgehost ABI."""
+
+from __future__ import annotations
+
+import subprocess
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from kabosu.execution import engine as E
+from kabosu.judges.domjudge import DomjudgeAdapter
+from tests.conftest import requires_gxx
+
+
+def unpack(zip_path: Path, dest: Path) -> Path:
+    with zipfile.ZipFile(zip_path) as zf:
+        zf.extractall(dest)
+        for info in zf.infolist():
+            mode = (info.external_attr >> 16) & 0o777
+            if mode:
+                (dest / info.filename).chmod(mode)
+    return dest
+
+
+def build_validator(d: Path) -> list[str]:
+    subprocess.run([str(d / "build")], check=True, cwd=d)
+    return [str(d / "run")]
+
+
+def compare(run: list[str], inp: Path, ans: Path, team: bytes, tmp: Path) -> int:
+    fb = tmp / "feedback"
+    fb.mkdir(exist_ok=True)
+    cp = subprocess.run(run + [str(inp), str(ans), str(fb)], input=team)
+    return cp.returncode
+
+
+@requires_gxx
+def test_tokens_use_default_validator(demo, tmp_path: Path) -> None:
+    project, layout, tc = demo
+    rep = DomjudgeAdapter().export_problem(project, project.problem("aplusb"), layout, tc)
+    pkg = unpack(rep.output, tmp_path / "pkg")
+    assert not (pkg / "output_validators").exists()
+    assert "validation" not in (pkg / "problem.yaml").read_text()
+
+
+@requires_gxx
+@pytest.mark.parametrize("pid,good,bad", [
+    ("aplusb", b"3\n", b"3"),                # exact -> generated validator
+    ("checker", b"0 5\n", b"1 5\n"),        # testlib checker -> wrapper
+])
+def test_output_validator_abi(demo, tmp_path: Path, pid: str, good: bytes, bad: bytes) -> None:
+    import dataclasses
+
+    project, layout, tc = demo
+    problem = project.problem(pid)
+    if pid == "aplusb":
+        problem = dataclasses.replace(problem, judge=dataclasses.replace(problem.judge,
+                                                                         comparison="exact"))
+    rep = DomjudgeAdapter().export_problem(project, problem, layout, tc)
+    assert rep.ok, rep.render()
+    pkg = unpack(rep.output, tmp_path / "pkg")
+    (vdir,) = list((pkg / "output_validators").iterdir())
+    run = build_validator(vdir)
+    sample = sorted((pkg / "data" / "sample").glob("*.in"))[0]
+    ans = sample.with_suffix(".ans")
+    assert compare(run, sample, ans, good, tmp_path) == 42
+    assert compare(run, sample, ans, bad, tmp_path) == 43
+    # testlib FAIL / crashes are judge errors, never WA
+    if pid == "checker":
+        assert compare(run, sample, tmp_path / "missing.ans", good, tmp_path) not in (42, 43)
+    text = (pkg / "problem.yaml").read_text()
+    assert "validation: custom" in text and "memory: 256" in text
+    ini = (pkg / "domjudge-problem.ini").read_text()
+    assert "timelimit = 2.0" in ini and f"externalid = {pid}" in ini
+
+
+@requires_gxx
+def test_input_validator_abi(demo, tmp_path: Path) -> None:
+    project, layout, tc = demo
+    rep = DomjudgeAdapter().export_problem(project, project.problem("aplusb"), layout, tc)
+    pkg = unpack(rep.output, tmp_path / "pkg")
+    (vdir,) = list((pkg / "input_validators").iterdir())
+    subprocess.run([str(vdir / "build")], check=True, cwd=vdir)
+    ok = subprocess.run([str(vdir / "run")], input=b"1 2\n")
+    bad = subprocess.run([str(vdir / "run")], input=b"1 x\n")
+    assert (ok.returncode, bad.returncode) == (42, 43)
+
+
+@requires_gxx
+def test_interactive_wrapper_keeps_answer(demo, tmp_path: Path) -> None:
+    project, layout, tc = demo
+    p = project.problem("interactive")
+    rep = DomjudgeAdapter().export_problem(project, p, layout, tc)
+    pkg = unpack(rep.output, tmp_path / "pkg")
+    assert "validation: custom interactive" in (pkg / "problem.yaml").read_text()
+    run = build_validator(pkg / "output_validators" / "kabosu_interactor")
+    sample = sorted((pkg / "data" / "sample").glob("*.in"))[0]
+    ans = sample.with_suffix(".ans")
+    before = ans.read_bytes()
+    sol = layout.program_dir("interactive", "solution", "reference") / "main.exe"
+    work = tmp_path / "w"
+    work.mkdir()
+    fb = work / "feedback"
+    fb.mkdir()
+    out = E.run_interactive([str(sol)], solution_cwd=str(work), solution_limits=E.Limits(time_s=2),
+                            interactor_argv_full=run + [str(sample), str(ans), str(fb)],
+                            interactor_protocol="domjudge-validator-v9", work_dir=str(work))
+    assert out.verdict == E.AC, out
+    assert ans.read_bytes() == before
+    assert (fb / "interactor_transcript.txt").exists()
+
+
+@requires_gxx
+def test_multipass_package_runs_like_judgedaemon(demo, tmp_path: Path) -> None:
+    project, layout, tc = demo
+    p = project.problem("multi-pass")
+    rep = DomjudgeAdapter().export_problem(project, p, layout, tc)
+    pkg = unpack(rep.output, tmp_path / "pkg")
+    y = (pkg / "problem.yaml").read_text()
+    assert "validation: custom multi-pass" in y and "validation_passes: 2" in y
+    assert "type: pass-fail multi-pass" in y
+    run = build_validator(pkg / "output_validators" / "kabosu_multipass")
+    sample = sorted((pkg / "data" / "sample").glob("*.in"))[0]
+    for sid, verdict in (("reference", E.AC), ("wrong", E.WA)):
+        sol = layout.program_dir("multi-pass", "solution", sid) / "main.exe"
+        work = tmp_path / sid
+        work.mkdir()
+        out = E.run_multi_pass([str(sol)], input_path=str(sample),
+                               answer_path=str(sample.with_suffix(".ans")), work_dir=str(work),
+                               limits=E.Limits(time_s=2), validator_argv=run, max_passes=2)
+        assert out.verdict == verdict, (sid, out)
+
+
+@requires_gxx
+def test_unsupported_modes_are_reported(demo) -> None:
+    project, layout, tc = demo
+    for pid in ("multi-process", "run-twice"):
+        rep = DomjudgeAdapter().export_problem(project, project.problem(pid), layout, tc)
+        assert not rep.ok
+        assert any(i["category"] == "unsupported" for i in rep.items)
+
+
+@requires_gxx
+def test_package_zip_is_deterministic(demo) -> None:
+    project, layout, tc = demo
+    a = DomjudgeAdapter().export_problem(project, project.problem("aplusb"), layout, tc)
+    h1 = a.output.read_bytes()
+    b = DomjudgeAdapter().export_problem(project, project.problem("aplusb"), layout, tc)
+    assert b.output.read_bytes() == h1

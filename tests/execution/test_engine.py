@@ -303,3 +303,22 @@ def test_run_twice_batch(tmp_path: Path, py) -> None:
                       limits=E.Limits(time_s=2), first=E.StageSpec(), second=E.StageSpec(),
                       transformer_argv=tr, judge=E.JudgeConfig(comparison="tokens"))
     assert out.verdict == E.WA
+
+
+def test_run_twice_identity_transfer(tmp_path: Path, py) -> None:
+    # Polygon runTwice: the first run's output is the second run's input.
+    sol = py("sol.py", RT_SOL)
+    first_in = tmp_path / "in"
+    first_in.write_text("encode 14\n")
+    ans = tmp_path / "ans"
+    ans.write_text("14\n")
+    work = tmp_path / "rt"
+    work.mkdir()
+    # Stage 1 prints "42"; stage 2 gets "42" and must handle a one-token input.
+    body = "t = input().split()\nprint('decode', int(t[1]) * 3) if t[0] == 'encode' else " \
+           "print(int(t[1]) // 3)\n"
+    sol = py("sol2.py", body)
+    out = E.run_twice(sol, input_path=str(first_in), answer_path=str(ans), work_dir=str(work),
+                      limits=E.Limits(time_s=2), first=E.StageSpec(), second=E.StageSpec(),
+                      transformer_argv=None, judge=E.JudgeConfig(comparison="tokens"))
+    assert out.verdict == E.AC, out

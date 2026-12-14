@@ -115,7 +115,8 @@ def main() -> None:
                         limits=lim,
                         first=E.StageSpec(cfg["first_run"], iargv, iproto),
                         second=E.StageSpec(cfg["second_run"], iargv, iproto),
-                        transformer_argv=program_argv("transformer", cfg),
+                        transformer_argv=program_argv("transformer", cfg)
+                        if "transformer" in cfg["programs"] else None,
                         judge=judge_config(cfg), case_id=case)
     else:
         sys.exit(f"kabosu bridge: unknown mode {mode}")

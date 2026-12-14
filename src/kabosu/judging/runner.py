@@ -166,7 +166,6 @@ def run_case(problem: ProblemSpec, judge: JudgePrograms, solution: BuiltProgram,
                                    limits=limits, manager_argv=list(judge.manager.run_argv),
                                    processes=j.processes, case_id=case.id)
     if j.mode == "run-twice":
-        assert judge.transformer is not None
         inter_argv = list(judge.interactor.run_argv) if judge.interactor else []
         inter_proto = (j.interactor.protocol if j.interactor else None) or ""
         first = E.StageSpec(kind=j.first_run, interactor_argv=inter_argv,
@@ -175,7 +174,8 @@ def run_case(problem: ProblemSpec, judge: JudgePrograms, solution: BuiltProgram,
                              interactor_protocol=inter_proto)
         return E.run_twice(argv, input_path=str(case.input), answer_path=str(case.answer),
                            work_dir=str(work), limits=limits, first=first, second=second,
-                           transformer_argv=list(judge.transformer.run_argv),
+                           transformer_argv=list(judge.transformer.run_argv)
+                           if judge.transformer else None,
                            judge=judge_config(problem, judge), case_id=case.id)
     raise KabosuError(f"unknown execution mode {j.mode!r}", problem=problem.id)
 
